@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.99 — docs: R5-LIVE section 14, the publishes of 2026-11-28 to 2026-11-29
+
+`docs/R5-LIVE.md` section 14: what `publish_repo.py` did for baracuda alpha.242 (a burst of 30, fifteen 429s and the first logged `server error: retry in 60s`), fuel 0.63.0 (a burst of 30), AOCL 0.6.4 (29 crates, no 429) and twelve smaller publishes, read whole from the 15 surviving logs. No registry was read; overwritten runs are named as not read. Read-only: no registry write, no code change.
+
 ## 0.0.98 — docs: R5-LIVE section 13, the publishes of 2026-11-26 22:54Z to 2026-11-28 00:27Z
 
 `docs/R5-LIVE.md` section 13: what `publish_repo.py` did for fuel 0.58.0 and 0.58.3, baracuda alpha.217 (a burst of 17), AOCL 0.2.5, vulkane 0.30.x, Unpopped, onemkl and eleven small publishes, read from the logs and a 421-name registry pass with 0 read failures; and the tool's five changes that night read from the portfolio history. Read-only: no registry write, no code change.
