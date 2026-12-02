@@ -990,3 +990,36 @@ The AOCL, onemkl and Unpopped versions are **several a day**: aocl went 0.2.5 to
 - **Small, one round each, `readback differ: []`, no 429:** Unpopped 0.62.0 (from 0.61.10, dry run 44 s, tag 22:12:32), fireline 0.13.0 (from 0.12.0, tag 22:34:44), aocl 0.2.28 (tag 22:42:37), fishstringer 0.12.2 (from 0.12.0, tag 23:50:34), onemkl 0.6.5 (from 0.6.1, two crates 3 s apart, tag 23:49:56). **coderipper 0.48.14** (`publish-coderipper.log`, 17:49Z, from 0.48.12; not a name the registry search covers): one crate, dry run 75 s, round 1 to the read-back **2 min 1 s** with no 429 line, tag 17:53:06.
 
 **What 13g adds to the question the series asks** (is the rate limit shared across repos, and what does a burst depend on?): the bursts in 12 and 13 are **31 (alpha.211), 28 (fuel 0.57.0 second run), 28 (fuel 0.58.0), 27 (fuel 0.58.3), 21 (AOCL 0.2.5), 17 (alpha.217), 30 (fuel 0.59.0), 6 (vulkane 0.31.7) and 31 (alpha.235)**. The two low ones (17 and 6) each followed a large upload by about 17 min and about 5 min; the high ones followed gaps of about 2 h or more or a lighter hour. **That fits a shared bucket of about 30 that large uploads drain and that takes more than 17 minutes to refill; it does not prove it**: 27 (fuel 0.58.3 after a 46 min gap) and 21 (AOCL 0.2.5 after 8 small crates) sit between, and nothing here measures the bucket directly.
+
+## 14. The publishes of 2026-11-28 to 2026-11-29 (baracuda alpha.242, fuel 0.63.0, AOCL 0.6.4, vulkane 0.36.0 and eleven small ones): what the PM's tool did, read from its logs only
+
+**Read this first.** As in sections 11 to 13, nothing here is a releaseant run: every publish was `C:/Projects/tools/publish_repo.py`. **Method, and what it cannot show:** this lane read the 15 files `C:/Projects/.lane-state/publish-<repo>.log` named below whole, on 2026-12-02 at 01:33Z. **No registry was read this time**, so no row below was compared with `created_at`. The files are **overwritten per repo** (finding 3 of 11g), so each holds only the *last* run of its repo: **any earlier run in the window, among them the end of baracuda alpha.235 that section 13 left unread, survives nowhere this lane looked** and is not in this section. Control for "nothing newer": the same listing, sorted by modification time, ends at `publish-agentlife.log` (2026-11-29 11:16Z); the files for baracuda, fuel and aocl in it carry the runs below, so the listing does show a rewrite. Times are the logs' own `Z` stamps; the day is from each file's modification time. The tag line of every log reads `TAGGED v<version> -> <main sha> (read back from origin)` and every `readback differ:` list is empty.
+
+| Run | Day, start | Crates | From | Rounds, 429s | Dry run | Tag |
+|---|---|---|---|---|---|---|
+| auth-framework 0.6.0-rc337 | 11-28 09:11Z | 1 | rc217 | 1, none | 2 min 33 s | 09:18:26 |
+| fuel 0.63.0 | 11-28 22:51Z | 40 | 0.62.0 | 5, four | 6 min 48 s | 23:14:31 |
+| fireline 0.14.3 | 11-28 23:25Z | 6 | 0.14.2 | 1, none | 12 s | 23:26:36 |
+| fishstringer 0.16.0 | 11-28 23:27Z | 3 | 0.15.0 | 1, none | 6 s | 23:27:45 |
+| vulkane 0.36.0 | 11-29 01:29Z | 15 (`vulkane-msl-emit` SKIPPED-NEW) | 0.35.1 | 1, none | 58 s | 01:31:57 |
+| onemkl 0.8.3 | 11-29 01:32Z | 2 | 0.8.1 | 1, none | 21 s | 01:33:23 |
+| openclownfish 0.4.1 | 11-29 01:33Z | 2 | 0.4.0 | 1, none | 3 s | 01:34:00 |
+| unisql 0.27.21 | 11-29 01:34Z | 9 | 0.27.20 | 1, none | 23 s | 01:36:34 |
+| baracuda alpha.242 | 11-29 05:51Z | 73 | alpha.238 | 17, fifteen | 3 min 49 s | 06:44:36 |
+| aocl 0.6.4 | 11-29 08:55Z | 29 | 0.6.3 | 1, none | 1 min 47 s | 08:59:56 |
+| Unpopped 0.66.16 | 11-29 10:32Z | 4 | 0.66.14 | 1, none | 54 s | 10:34:27 |
+| lightbulb 0.29.5 | 11-29 10:36Z | 1 | 0.29.4 | 1, none | 1 min 9 s | 10:38:46 |
+| mcpant 0.0.8 | 11-29 10:38Z | 1 | 0.0.6 | 1, none | 2 s | 10:39:06 |
+| consent 0.18.0 (`user-request`, `with-secret`) | 11-29 11:11Z | 2 | 0.17.2 | 1, none | 13 s | 11:12:26 |
+| agentlife 0.36.3 (`agentlife`, `lane-restart`, `lane-state`, `agentlife-launcher`) | 11-29 11:14Z | 4 | 0.36.2 | 1, none | 37 s | 11:16:05 |
+
+**The two large runs.**
+- **baracuda alpha.242** (`main=3276eca3`, `required=8`, 73 publishable, `already-current=0`): round 1 at 05:56:38 with 73 remaining, the next round at 06:01:10 with **43: a burst of 30** (the same size as fuel 0.59.0 in 13g, and one short of alpha.235's 31). The remaining counts then read 43, 39, 36, 33, 30, 27, 23, 19, 16, 13, 11, 9, 9, 6, 4, 2: **fifteen 429s, sleeps 30, 30, 30, 31, 63, 43, 30, 69, 49, 66, 30, 37, 30, 34 and 60 s = 632 s**. Round 13 to 14 did not shrink (9, 9): the log has `06:35:56Z server error: retry in 60s`. **That is the 500/502/503 branch that 11g said no log showed being taken; this log shows it taken once.** Round 1 to the read-back: 47 min 53 s.
+- **fuel 0.63.0** (`main=349ace2c`, `required=7`, 40 publishable): remaining 40, 10, 5, 2, 1, so **a burst of 30 again**, four 429s, **sleeps 30, 70, 73 and 30 s = 203 s**, round 1 at 22:59:11 to the read-back at 23:14:24 (15 min 13 s). Fuel's 0.59.0 had a burst of 30 and sleeps of 198 s.
+- **aocl 0.6.4** (29 crates, one round, **no 429**), the one new datum on the bucket: 29 uploads from 08:57:33 to 08:59:31 drew no refusal, about 2 h 15 min after alpha.242's last crate was logged (06:43:25). It is below 30, so it neither agrees nor disagrees with a bucket of about 30; it says the bucket held at least 29 after a gap of a little over two hours.
+
+**The bursts so far** (sections 12 and 13, this one): 31, 28, 28, 27, 21, 17, 30, 6, 31, **30 (fuel 0.63.0), 30 (alpha.242)**, and **at least 29 (aocl 0.6.4, no refusal)**. Both new large runs followed a gap of hours, as the high bursts did before; **nothing here measures the bucket directly**, and the preceding upload before each run was not read.
+
+**New in these logs.** (1) `auth-framework`'s log reads `required check 'Performance Tests' is skipped on main and accepted by --accept-skipped (the PM read why)`: an explicit acceptance of a skipped required check that the tool printed rather than refused. (2) `vulkane-msl-emit` is `SKIPPED-NEW` again, and the dry-run count there is 15 with `already-current=1`, as in 13g. (3) Only aocl's log has `package-files check exit 0:`; every other log says `this repo has no tools/check-package-files.py`. (4) auth-framework went from rc217 to rc337, and baracuda's `-cuda-emit`, `-cuda-parse` and `-cuda-seam` from 0.64.0 to 0.66.0: numbers skip (the PM's allocation, as 13g says), and this lane did not read what the versions contained.
+
+**Not read:** the registry (so no `created_at`, no yank state, no crate this lane did not see in a log); any run a later run overwrote, including all but the last publish of fuel, vulkane, onemkl, Unpopped, aocl and baracuda in the window; the full text of any 429; the tails of the `Published` lines, which the logs cut off.
