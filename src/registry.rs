@@ -46,7 +46,6 @@ pub enum Upload {
     Unknown(String),
 }
 
-/// The registry operations a run needs.
 /// One published version of a crate, as the index lists it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VersionInfo {
@@ -58,6 +57,7 @@ pub struct VersionInfo {
     pub rust_version: Option<String>,
 }
 
+/// The registry operations a run needs.
 pub trait Registry {
     /// Ask whether `name@version` is on the registry.
     fn lookup(&mut self, name: &str, version: &Version) -> Lookup;

@@ -6,6 +6,18 @@
 //! output against captured samples), [`verify`] (build the extracted tarballs), [`crates_io`] (the
 //! real registry), [`pipeline`] (prepare, verify, publish, read back) and [`yank`]. The design is
 //! `docs/DESIGN.md`.
+//!
+//! # What is supported as a library
+//!
+//! ReleaseAnt is first a command. For code that calls it, the supported surface is [`cli::run`] and
+//! [`cli::run_code`] (the whole command line), [`metadata`] and [`plan`] (the publish set and order),
+//! [`ledger`] (including [`ledger::LedgerLock`]), and [`run`] with the [`registry`] traits. A change that
+//! breaks one of these is a breaking release, named in the changelog. Every other public module is the
+//! command's own machinery: public so it can be tested and reused at your own risk, and it can change in
+//! any release without a changelog note. `examples/plan_order.rs` is a small program on the supported part.
+
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 pub mod artifact;
 pub mod artifacts_cmd;
