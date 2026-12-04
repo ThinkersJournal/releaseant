@@ -39,6 +39,7 @@ CARGO="$(cygpath -w "$HERE/hold-after-upload.cmd")" publish >"$OUT/runA.log" 2>&
 PID=$!
 WINPID=$(cat "/proc/$PID/winpid" 2>/dev/null || true)
 killed=no
+# The kill is by PID only (our own subshell, $!, and its descendants), never by image name.
 for _ in $(seq 1 9000); do
   if [ -e "$OUT/uploaded.marker" ]; then
     if [ -n "$WINPID" ]; then taskkill //F //T //PID "$WINPID"; else kill -9 "$PID"; fi

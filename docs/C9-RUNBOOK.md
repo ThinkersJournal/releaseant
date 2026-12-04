@@ -34,6 +34,10 @@ Return `c9-all.txt` and the whole `c9-out/` directory.
 `uploaded.marker` and stops returning, so releaseant is still inside the upload; the script then kills releaseant's
 process tree (`taskkill /F /T`). The upload is real; only the moment of the kill is chosen.
 
+**Scope of the kill:** `taskkill /F /T /PID` is given the Windows PID of the one background subshell the script itself
+started (read from `/proc/$!/winpid`), so only that process and its descendants die; nothing is matched by image name.
+The wrapper is `hold-after-upload.cmd`, which only starts `hold-after-upload.py`: read that file too.
+
 Rehearsed offline on 2026-12-04 with a stand-in cargo that sends nothing (empty `CARGO_HOME`, no token variables):
 the marker appeared, the tree was killed, and the ledger ended at `upload_started`.
 
