@@ -87,6 +87,13 @@ pub trait Registry {
             .collect())
     }
 
+    /// SHA-256 of the `.crate` packaged here for `name@version`, to tell a held version's bytes apart.
+    /// A registry that has no package says `None`.
+    fn packaged_checksum(&mut self, name: &str, version: &Version) -> Option<String> {
+        let _ = (name, version);
+        None
+    }
+
     /// The status lines of the last [`Self::upload`] with their offsets in seconds from its start,
     /// for the ledger's timing notes; taken once. A registry that cannot say returns none.
     fn take_phase_marks(&mut self) -> Vec<(f64, String)> {
@@ -147,6 +154,8 @@ pub mod fake {
         pub versions_error: BTreeMap<String, String>,
         /// The `rust-version` the index records for `(name, version)`.
         pub rust_versions: BTreeMap<(String, String), String>,
+        /// What [`Registry::packaged_checksum`] returns per crate name.
+        pub packaged: BTreeMap<String, String>,
         /// What [`Registry::take_rate_limit_text`] returns after each rate-limited upload, oldest first.
         pub rate_limit_texts: VecDeque<String>,
         lag_left: BTreeMap<(String, String), u32>,
@@ -170,6 +179,10 @@ pub mod fake {
     }
 
     impl Registry for FakeRegistry {
+        fn packaged_checksum(&mut self, name: &str, _: &Version) -> Option<String> {
+            self.packaged.get(name).cloned()
+        }
+
         fn take_rate_limit_text(&mut self) -> Option<String> {
             self.rate_limit_texts.pop_front()
         }

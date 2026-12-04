@@ -286,16 +286,29 @@ pub fn run(
                 stopped = Some(reason.clone());
                 Outcome::Interrupted(reason)
             }
-            Lookup::Present { .. } if !ours(&earlier, ctx, &c.name, &c.version) => {
+            Lookup::Present { checksum } if !ours(&earlier, ctx, &c.name, &c.version) => {
+                // A match proves identical bytes; a mismatch does not prove different code
+                // (DESIGN section 17). Either way the run stops.
+                let bytes = match registry.packaged_checksum(&c.name, &c.version) {
+                    Some(local) if local == checksum => {
+                        "the registry's .crate is byte-identical to this commit's package"
+                    }
+                    Some(_) => {
+                        "the registry's .crate is not byte-identical to this commit's package, which does not prove different code"
+                    }
+                    None => "the bytes were not compared",
+                };
                 let reason = format!(
-                    "{}@{} is already on the registry and the ledger has no upload of it from commit {};                      ask the PM before going on",
+                    "{}@{} is already on the registry and the ledger has no upload of it from commit {} ({bytes});                      ask the PM before going on",
                     c.name, c.version, ctx.sha
                 );
                 rec.log(
                     clock,
                     EventKind::Classified,
                     Some((&c.name, &c.version)),
-                    "held: on the registry, not uploaded by this tool from this commit",
+                    format!(
+                        "held: on the registry, not uploaded by this tool from this commit; {bytes}"
+                    ),
                 )?;
                 stopped = Some(reason);
                 Outcome::Held
@@ -810,6 +823,34 @@ mod tests {
         assert!(r.stopped.as_deref().unwrap().contains("a@1.0.0"));
         assert!(!r.is_success());
         assert!(reg.upload_calls.is_empty());
+    }
+
+    // The held stop says whether the registry's bytes are this commit's package, and stays a stop.
+    #[test]
+    fn a_held_version_says_whether_the_bytes_match() {
+        for (packaged, says) in [
+            (Some("sum-a-1.0.0"), "is byte-identical"),
+            (Some("other"), "is not byte-identical"),
+            (None, "not compared"),
+        ] {
+            let e = env();
+            let mut reg = FakeRegistry::new().with_published("a", "1.0.0");
+            if let Some(sum) = packaged {
+                reg.packaged.insert("a".into(), sum.into());
+            }
+            let mut clock = FakeClock::default();
+            let r = run(&chain(), &mut reg, &mut clock, &e.ledger, &ctx(), &exec()).unwrap();
+            assert_eq!(outcome(&r, "a"), &Outcome::Held);
+            let why = r.stopped.unwrap();
+            assert!(why.contains(says), "{packaged:?}: {why}");
+            assert!(reg.upload_calls.is_empty());
+            let recorded = e.ledger.read().unwrap();
+            assert!(
+                recorded
+                    .iter()
+                    .any(|x| x.detail.starts_with("held:") && x.detail.contains(says))
+            );
+        }
     }
 
     #[test]

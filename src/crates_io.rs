@@ -252,6 +252,13 @@ pub fn to_upload(
     }
 }
 
+/// Where `cargo package` leaves the `.crate` under `target_dir`.
+fn packaged_file(target_dir: &Path, name: &str, version: &Version) -> PathBuf {
+    target_dir
+        .join("package")
+        .join(format!("{name}-{version}.crate"))
+}
+
 /// crates.io through the sparse index and `cargo publish`, from a prepared archive.
 pub struct CratesIo {
     index: Index,
@@ -308,6 +315,10 @@ impl Registry for CratesIo {
         self.index.version_infos(name)
     }
 
+    fn packaged_checksum(&mut self, name: &str, version: &Version) -> Option<String> {
+        sha256_file(&packaged_file(&self.target_dir, name, version)).ok()
+    }
+
     fn take_phase_marks(&mut self) -> Vec<(f64, String)> {
         std::mem::take(&mut self.marks)
     }
@@ -336,10 +347,7 @@ impl Registry for CratesIo {
         if matches!(class, Class::RateLimited { .. }) {
             self.limit_text = rate_limit_line(&out.text);
         }
-        let crate_file = self
-            .target_dir
-            .join("package")
-            .join(format!("{name}-{version}.crate"));
+        let crate_file = packaged_file(&self.target_dir, name, version);
         to_upload(class, &out.text, now_unix(), || {
             sha256_file(&crate_file).map_err(|e| format!("{}: {e}", crate_file.display()))
         })
@@ -587,6 +595,21 @@ mod tests {
             to_upload(Class::Unknown, &long, 0, ok),
             Upload::Unknown(m) if m.len() == 1500
         ));
+    }
+
+    // The held stop compares the registry with the file `cargo package` left under the target dir.
+    #[test]
+    fn the_packaged_checksum_is_read_from_the_target_directory() {
+        let dir = tempfile::tempdir().unwrap();
+        let version = Version::new(1, 0, 0);
+        let mut reg = CratesIo::new(Cargo::from_env(), dir.path().into(), dir.path().into());
+        assert_eq!(reg.packaged_checksum("a", &version), None);
+        std::fs::create_dir(dir.path().join("package")).unwrap();
+        std::fs::write(dir.path().join("package/a-1.0.0.crate"), "abc").unwrap();
+        assert_eq!(
+            reg.packaged_checksum("a", &version).as_deref(),
+            Some("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+        );
     }
 
     #[test]

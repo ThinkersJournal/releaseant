@@ -209,7 +209,8 @@ releaseant publish --sha $SHA --execute
   and then stops with the run resumable. **Run the same command again to resume**: it skips what this tool already
   uploaded from this commit and continues. A version that is on the index but that the ledger does not show this
   tool uploading from this commit is reported as `HELD` and the run stops (someone else's publish, or a lost
-  ledger); `--accept-held` does not exist yet.
+  ledger); the stop says whether the registry's `.crate` is byte-identical to your package (a difference does not prove
+  different code). `--accept-held` does not exist.
   A crate published by hand (for example with `cargo publish -p`) will hold a later run for that crate and
   version. To go on, the release owner (whoever decides what goes up) adds one line to the ledger (`.releaseant/ledger.jsonl`) after checking that the
   registry's copy is ours (compare its index checksum with a `cargo package` of that commit), naming the commit
