@@ -307,7 +307,8 @@ impl ConsumerCheck for CargoAddCheck {
         fs::write(dir.join("src/lib.rs"), "").map_err(io)?;
         let spec = format!("{name}@={version}");
         for args in [vec!["add", spec.as_str()], vec!["check"]] {
-            let out = self.cargo.run(&dir, &args).map_err(io)?;
+            let cargo = self.cargo.without_registry_tokens();
+            let out = cargo.run(&dir, &args).map_err(io)?;
             if !out.success {
                 return Err(format!("`cargo {}` failed:\n{}", args.join(" "), out.text));
             }

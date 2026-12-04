@@ -60,10 +60,18 @@ impl From<io::Error> for CargoError {
     }
 }
 
+/// `CARGO_REGISTRY_TOKEN` or `CARGO_REGISTRIES_<NAME>_TOKEN`. Windows names ignore case.
+fn is_registry_token(name: &str) -> bool {
+    let name = name.to_ascii_uppercase();
+    name == "CARGO_REGISTRY_TOKEN"
+        || (name.starts_with("CARGO_REGISTRIES_") && name.ends_with("_TOKEN"))
+}
+
 /// A cargo executable.
 #[derive(Debug, Clone)]
 pub struct Cargo {
     bin: OsString,
+    hide_tokens: bool,
 }
 
 impl Cargo {
@@ -72,7 +80,34 @@ impl Cargo {
     pub fn from_env() -> Self {
         Self {
             bin: std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()),
+            hide_tokens: false,
         }
+    }
+
+    /// The same cargo, without the registry token variables: for builds that run the build scripts
+    /// and macros of the code being checked.
+    pub(crate) fn without_registry_tokens(&self) -> Self {
+        Self {
+            bin: self.bin.clone(),
+            hide_tokens: true,
+        }
+    }
+
+    fn command(&self, dir: &Path, args: &[&str]) -> Command {
+        let mut cmd = Command::new(&self.bin);
+        // Colour codes would break the line-anchored patterns in `classify` (CI sets
+        // CARGO_TERM_COLOR=always), and the environment overrides any cargo config file.
+        cmd.args(args)
+            .env("CARGO_TERM_COLOR", "never")
+            .current_dir(dir);
+        if self.hide_tokens {
+            for (name, _) in std::env::vars_os() {
+                if name.to_str().is_some_and(is_registry_token) {
+                    cmd.env_remove(name);
+                }
+            }
+        }
+        cmd
     }
 
     /// Run `cargo <args>` in `dir`.
@@ -80,13 +115,7 @@ impl Cargo {
     /// # Errors
     /// If cargo cannot be started.
     pub fn run(&self, dir: &Path, args: &[&str]) -> io::Result<Output> {
-        // Colour codes would break the line-anchored patterns in `classify` (CI sets
-        // CARGO_TERM_COLOR=always), and the environment overrides any cargo config file.
-        let mut cmd = Command::new(&self.bin);
-        cmd.args(args)
-            .env("CARGO_TERM_COLOR", "never")
-            .current_dir(dir);
-        let out = proc::output(&mut cmd, Tool::Cargo)?;
+        let out = proc::output(&mut self.command(dir, args), Tool::Cargo)?;
         let mut text = String::from_utf8_lossy(&out.stderr).into_owned();
         text.push_str(&String::from_utf8_lossy(&out.stdout));
         Ok(Output {
@@ -106,10 +135,7 @@ impl Cargo {
         args: &[&str],
     ) -> io::Result<(Output, Vec<(f64, String)>)> {
         let started = Instant::now();
-        let mut cmd = Command::new(&self.bin);
-        cmd.args(args)
-            .env("CARGO_TERM_COLOR", "never")
-            .current_dir(dir);
+        let mut cmd = self.command(dir, args);
         let mut marks = Vec::new();
         let mut compiling = false;
         let out = proc::lines(&mut cmd, Tool::Cargo, &mut |raw| {

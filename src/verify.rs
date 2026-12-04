@@ -97,6 +97,7 @@ pub fn verify_set_observed(
     before: &dyn Fn(&str, usize, usize),
     after: &mut AfterBuild<'_>,
 ) -> io::Result<Vec<(String, Result<(), String>)>> {
+    let cargo = cargo.without_registry_tokens();
     fs::create_dir_all(scratch)?;
     let mut dirs = Vec::new();
     for c in crates {
