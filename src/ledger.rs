@@ -4,7 +4,7 @@
 //! answer. Each event is written and synced **before** the action it announces.
 
 use std::fmt;
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -89,6 +89,8 @@ pub struct Event {
 pub enum LedgerError {
     /// The file system refused.
     Io(io::Error),
+    /// Another process holds the ledger's lock; the lock file is named.
+    Locked(PathBuf),
     /// A line other than a torn final line is not a valid event.
     Corrupt {
         /// 1-based line number.
@@ -103,6 +105,11 @@ impl fmt::Display for LedgerError {
         match self {
             Self::Io(e) => write!(f, "ledger I/O: {e}"),
             Self::Corrupt { line, why } => write!(f, "ledger line {line} is corrupt: {why}"),
+            Self::Locked(path) => write!(
+                f,
+                "another releaseant run is using this ledger (lock held on {}); wait for it to end",
+                path.display()
+            ),
         }
     }
 }
@@ -112,6 +119,46 @@ impl std::error::Error for LedgerError {}
 impl From<io::Error> for LedgerError {
     fn from(e: io::Error) -> Self {
         Self::Io(e)
+    }
+}
+
+/// The one-writer lock of a ledger: an operating-system lock on `<ledger>.lock`, held while this
+/// value lives. The system releases it when the process ends, however it ends, so a crash leaves
+/// nothing to clean up; the empty lock file stays and is reused.
+///
+/// A command that writes a ledger takes this **before** [`Ledger::open`], which drops a torn final
+/// line: without the lock that line can be another run's write still in progress. [`Ledger`] does not
+/// take it by itself (one run opens the same ledger more than once), so a program that uses the
+/// library takes it too.
+#[derive(Debug)]
+pub struct LedgerLock {
+    _file: File,
+}
+
+impl LedgerLock {
+    /// Take the lock of the ledger at `ledger`, without waiting.
+    ///
+    /// # Errors
+    /// [`LedgerError::Locked`] if it is held, or an I/O error.
+    pub fn acquire(ledger: &Path) -> Result<Self, LedgerError> {
+        if let Some(parent) = ledger.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            fs::create_dir_all(parent)?;
+        }
+        let mut name = ledger.as_os_str().to_owned();
+        name.push(".lock");
+        let path = PathBuf::from(name);
+        let file = OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(&path)?;
+        match file.try_lock() {
+            Ok(()) => Ok(Self { _file: file }),
+            Err(TryLockError::WouldBlock) => Err(LedgerError::Locked(path)),
+            Err(TryLockError::Error(e)) => Err(LedgerError::Io(e)),
+        }
     }
 }
 
