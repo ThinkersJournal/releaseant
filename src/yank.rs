@@ -134,7 +134,24 @@ pub enum YankOutcome {
     Yanked,
 }
 
-/// Yank `name@version` if the ledger shows this tool published and read it back.
+/// The newest ledger event that shows `name@version` is this tool's: read back (`visible`), or
+/// resumed as `already-published` after an upload from the same commit (a run that was killed
+/// between the upload and its read-back never records `visible`).
+fn published_event(events: &[Event], name: &str, version: &str) -> Option<Event> {
+    let this =
+        |e: &Event| e.crate_name.as_deref() == Some(name) && e.version.as_deref() == Some(version);
+    events.iter().enumerate().rev().find_map(|(i, e)| {
+        let resumed = e.event == EventKind::Classified
+            && e.detail == "already-published"
+            && events[..i]
+                .iter()
+                .any(|u| this(u) && u.sha == e.sha && u.event == EventKind::UploadStarted);
+        (this(e) && (e.event == EventKind::Visible || resumed)).then(|| e.clone())
+    })
+}
+
+/// Yank `name@version` if the ledger shows this tool published it: read back, or uploaded from a
+/// commit and found on the registry by a resume at that commit.
 ///
 /// Without `execute` nothing is written. With it, the `Yanked` event (kind and reason) is on disk
 /// **before** `cargo yank` runs.
@@ -152,15 +169,7 @@ pub fn yank(
 ) -> Result<YankOutcome, YankError> {
     let (kind, text) = parse_reason(reason)?;
     let v = version.to_string();
-    let published = ledger
-        .read()?
-        .into_iter()
-        .rev()
-        .find(|e| {
-            e.event == EventKind::Visible
-                && e.crate_name.as_deref() == Some(name)
-                && e.version.as_deref() == Some(v.as_str())
-        })
+    let published = published_event(&ledger.read()?, name, &v)
         .ok_or_else(|| YankError::NotInLedger(format!("{name}@{v}")))?;
     if !execute {
         return Ok(YankOutcome::WouldYank);
@@ -279,6 +288,55 @@ mod tests {
             assert!(parse_reason(bad).is_err(), "{bad}");
         }
         assert!(parse_reason(&format!("other:{}", "x".repeat(OTHER_MIN_CHARS))).is_ok());
+    }
+
+    // A run killed between upload and read-back is resumed with `already-published`, never `visible`:
+    // that version is still this tool's. Without an upload from the same commit it is not.
+    #[test]
+    fn a_resumed_upload_can_be_yanked_and_a_bare_already_published_cannot() {
+        let ev = |sha: &str, event, detail: &str| Event {
+            ts: "t".into(),
+            run: "r".into(),
+            sha: sha.repeat(40),
+            crate_name: Some("x".into()),
+            version: Some("1.0.0".into()),
+            event,
+            detail: detail.into(),
+        };
+        let try_yank = |events: &[Event]| {
+            let mut e = env(false, Ok(()));
+            for x in events {
+                e.ledger.append(x).unwrap();
+            }
+            let mut clock = FakeClock::default();
+            yank(
+                &e.ledger,
+                &mut clock,
+                &mut e.y,
+                "x",
+                &v(),
+                "broken-build:no",
+                false,
+            )
+        };
+        let started = ev("a", EventKind::UploadStarted, "");
+        let resumed = ev("a", EventKind::Classified, "already-published");
+        assert_eq!(
+            try_yank(&[started.clone(), resumed.clone()]).unwrap(),
+            YankOutcome::WouldYank
+        );
+        let other = ev("b", EventKind::UploadStarted, "");
+        for events in [
+            vec![resumed.clone()],
+            vec![other, resumed],
+            vec![started.clone()],
+            vec![started, ev("a", EventKind::Classified, "held: x")],
+        ] {
+            assert!(
+                matches!(try_yank(&events), Err(YankError::NotInLedger(_))),
+                "{events:?}"
+            );
+        }
     }
 
     // T15: refuses without a reason, for an unrecorded version, and without --execute.
