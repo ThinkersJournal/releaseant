@@ -99,3 +99,13 @@ human; the agent's report is not stored here. Friction found and what was done: 
 names them); the build-time estimate was pessimistic (59 s; README now says one to a few minutes); the demo workspace is
 assembled by hand (fixed 2026-11-21: `examples/make-demo.sh` builds it and ships in the package, ROADMAP R7); git's "master" hint on
 `git init` is git's own noise (left). Still not tried: a Linux or macOS stranger.
+
+## Linux fresh-eyes trial, 2026-12-04 (ROADMAP C9)
+
+A Sonnet subagent, in a clean `rust:latest` Docker container on WSL2 (not bare-metal Linux; nothing mounted, no
+tokens), ran `cargo install releaseant --locked` from crates.io (0.1.0, exit 0, about 3 minutes on 2 jobs) and followed
+the shipped README: `plan` and the dry-run `publish` matched (timestamps aside), `plan --sha main` gave the README's
+error, and `examples/make-demo.sh` worked. One agent, not a human; its report is not stored here. Friction: the demo
+script pointed at a file the demo does not have, the README did not say to start in an empty directory, and it did not
+name OpenSSL headers and `pkg-config` (the Linux build compiles `openssl-sys`; a system without them was not tried).
+Those three are fixed. Left: the packaged README has CRLF line endings. Still not tried: macOS, a human.
