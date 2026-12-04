@@ -20,5 +20,5 @@ C4. Security note (what a run trusts and executes), and keep registry tokens out
 C5. Correct stale text: `--crates-only` help, `docs/ADOPTION.md` open items, README coverage of `cite-update` and `[[artifact]]` (this change).
 C6. Reference docs: exit statuses, the ledger format and what stays compatible, upgrade notes (this change; `docs/REFERENCE.md`).
 C7. Library surface: decide which modules are supported, document them, forbid unsafe code, add a library example (this change; `src/lib.rs`, `examples/plan_order.rs`).
-C8. Designed and unbuilt: the content comparison for a held version (done, this change), `plan --exact`, A5 (waits on Q6). `--accept-held` is not to be built (PM ruling 2026-12-04, relayed by pm-ants: no override flag; the PM lifts a hold when one must be overridden).
+C8. Designed and unbuilt: the content comparison for a held version and `plan --exact` (both done, this change), A5 (waits on Q6). `--accept-held` is not to be built (PM ruling 2026-12-04, relayed by pm-ants: no override flag; the PM lifts a hold when one must be overridden).
 C9. Measure on the real registry what only fakes cover (kill before read-back, lagging index, transient failure) and a Linux or macOS stranger trial.

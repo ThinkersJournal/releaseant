@@ -41,6 +41,30 @@ impl Plan {
             .join(";")
     }
 
+    /// The same crates with these dependency edges, ordered again. A crate missing from `edges` has
+    /// none; a name that is not in the plan is ignored.
+    pub(crate) fn with_edges(
+        &self,
+        edges: &BTreeMap<String, BTreeSet<String>>,
+    ) -> Result<Plan, PlanError> {
+        let versions: BTreeMap<&str, &Version> = self
+            .order
+            .iter()
+            .map(|c| (c.name.as_str(), &c.version))
+            .collect();
+        let deps = versions
+            .keys()
+            .map(|n| {
+                let mut set = edges.get(*n).cloned().unwrap_or_default();
+                set.retain(|d| versions.contains_key(d.as_str()));
+                (*n, set)
+            })
+            .collect();
+        Ok(Plan {
+            order: topological(&versions, &deps)?,
+        })
+    }
+
     /// This plan without the named crates (a recorded exclusion). The order of the rest is
     /// unchanged and the excluded names disappear from every `depends_on`: a crate that needs an
     /// excluded one is the registry's business, see [`crate::externals::missing_externals`].
@@ -210,12 +234,13 @@ pub fn plan(meta: &Metadata) -> Result<Plan, PlanError> {
         deps.insert(name, set);
     }
 
-    let order = topological(&members, &deps)?;
+    let versions = members.iter().map(|(n, p)| (*n, &p.version)).collect();
+    let order = topological(&versions, &deps)?;
     Ok(Plan { order })
 }
 
 fn topological(
-    members: &BTreeMap<&str, &crate::metadata::Package>,
+    members: &BTreeMap<&str, &Version>,
     deps: &BTreeMap<&str, BTreeSet<String>>,
 ) -> Result<Vec<PlannedCrate>, PlanError> {
     let mut remaining: BTreeMap<&str, BTreeSet<&str>> = deps
@@ -232,10 +257,9 @@ fn topological(
         for ds in remaining.values_mut() {
             ds.remove(next);
         }
-        let pkg = members[next];
         order.push(PlannedCrate {
             name: next.to_owned(),
-            version: pkg.version.clone(),
+            version: members[next].clone(),
             depends_on: deps[next].clone(),
         });
     }

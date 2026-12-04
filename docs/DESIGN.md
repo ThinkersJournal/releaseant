@@ -152,7 +152,7 @@ Findings from R3b that change the design:
 - **TLS and licences**: `ureq`'s default `rustls` brings `webpki-roots` (CDLA-Permissive-2.0), which `deny.toml` does not allow; the HTTP client uses the platform TLS stack instead (`native-tls`; on Linux this needs the OpenSSL development package, present on GitHub's runners). The deny policy was not changed.
 - A dry run still archives, packages and builds (those are local) and only asks the index questions.
 
-Not done: `plan --exact` and the name-ownership check. (The external-prerequisite check was added in 0.0.8, below.) The CLI's `verified` ledger events are written before the run's `planned` event; harmless, noted.
+Not done then: `plan --exact` (built 2026-12-04, `src/exact.rs`) and the name-ownership check. (The external-prerequisite check was added in 0.0.8, below.) The CLI's `verified` ledger events are written before the run's `planned` event; harmless, noted.
 
 ## 12. External prerequisites and R4 (0.0.8)
 

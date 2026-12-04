@@ -107,6 +107,9 @@ exit status 2 before it reads or writes the ledger. The system drops the lock wh
 is nothing to delete. The lock is on this machine's file: it does not stop a run that uses another ledger or runs on
 another machine.
 
+`plan --exact` also packages the commit and takes the dependency order from the packaged manifests; if that differs
+from the usual rule it says where and exits 1.
+
 ## Before it uploads anything: the metadata check
 
 Before anything is uploaded, `plan` checks every crate's publish
