@@ -102,6 +102,11 @@ The ledger is a plain file, one JSON event per line, appended before each action
 `.releaseant/` shows up as untracked in `git status`. Commit it if you want the record in git, or add it to
 `.gitignore`; ReleaseAnt does not mind either way.
 
+One run at a time per ledger: `publish` and `yank` lock `<ledger>.lock` and a second one on the same ledger stops with
+exit status 2 before it reads or writes the ledger. The system drops the lock when a run ends, even a killed one, so there
+is nothing to delete. The lock is on this machine's file: it does not stop a run that uses another ledger or runs on
+another machine.
+
 ## Before it uploads anything: the metadata check
 
 Before anything is uploaded, `plan` checks every crate's publish
@@ -141,7 +146,7 @@ waits a second between owner requests, as crates.io asks.
 
 ## Install
 
-From crates.io (Rust 1.88 or newer):
+From crates.io (Rust 1.89 or newer):
 
 ```console
 cargo install releaseant

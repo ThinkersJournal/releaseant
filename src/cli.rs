@@ -16,7 +16,7 @@ use crate::ci::{CiVerdict, GhProbe, choose_checks, slug_of, wait_checks, wait_gr
 use crate::clock::{SystemClock, now_unix};
 use crate::crates_io::{CratesIo, INDEX_URL, Index};
 use crate::externals::missing_externals;
-use crate::ledger::{Event, EventKind, Ledger};
+use crate::ledger::{Event, EventKind, Ledger, LedgerLock};
 use crate::names::{CratesIoOwners, check_names, describe as describe_name};
 use crate::pipeline::{
     CargoAddCheck, Exception, NameCheck, PipelineError, PublishArgs, Summary, check_metadata,
@@ -690,6 +690,10 @@ fn real_main(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
             if artifacts_only {
                 let ledger_path =
                     ledger.unwrap_or_else(|| source.repo.join(".releaseant/ledger.jsonl"));
+                // A dry run here opens no ledger, and leaves no `.releaseant/` behind.
+                let _lock = execute
+                    .then(|| LedgerLock::acquire(&ledger_path))
+                    .transpose()?;
                 return crate::artifacts_cmd::artifacts_only(
                     &cargo,
                     &crate::artifacts_cmd::Request {
@@ -756,6 +760,9 @@ fn real_main(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
                 }
                 m
             };
+            // Taken after the refusals above, which leave nothing behind, and before anything opens
+            // the ledger. Held to the end of the command: retries, the tag record and artifacts too.
+            let _lock = LedgerLock::acquire(&ledger_path)?;
             // The run id of the latest run: the tag record names it.
             let last_id = std::cell::RefCell::new(String::new());
             let owners_source = std::cell::RefCell::new(CratesIoOwners::new(crate::names::BASE));
@@ -988,6 +995,7 @@ fn real_main(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
             ledger,
             execute,
         } => {
+            let _lock = LedgerLock::acquire(&ledger)?;
             let ledger = Ledger::open(ledger)?;
             let mut y = CargoYank {
                 cargo,
