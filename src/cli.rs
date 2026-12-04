@@ -231,9 +231,9 @@ enum Command {
             conflicts_with_all = ["crates_only", "only", "exclude", "tag", "retries"]
         )]
         artifacts_only: bool,
-        /// Publish only the crates; declared artifacts are left alone (the behaviour before artifacts
-        /// existed). Without this or `--artifacts-only`, a real run refuses when artifacts are declared:
-        /// the mixed release is not wired to this command yet.
+        /// Publish only the crates; declared artifacts are left alone. Without this or
+        /// `--artifacts-only`, a commit that declares artifacts publishes them with the crates; a real
+        /// run of that kind needs `--artifacts-dir`, `--tag` and the whole plan.
         #[arg(long)]
         crates_only: bool,
         /// The GitHub `owner/name` the file artifacts go to, when the crates' `repository` does not

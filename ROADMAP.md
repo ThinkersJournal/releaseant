@@ -17,7 +17,7 @@ R9. Artifacts stage (CireSnave 2026-11-08 via the PM): publish installers (GitHu
 C2. One writer per ledger: a lock held by `publish` and `yank` (this change; minimum Rust 1.89).
 C3. Deadlines for the `git`, `gh`, `crane` and `cargo` subprocesses, and no interactive prompt from `git` (this change; `src/proc.rs`).
 C4. Security note (what a run trusts and executes), and keep registry tokens out of the verification build's environment (this change; `SECURITY.md`; `cargo publish`'s own build still has the token).
-C5. Correct stale text: `--crates-only` help, `docs/ADOPTION.md` open items, README coverage of `cite-update` and `[[artifact]]`.
+C5. Correct stale text: `--crates-only` help, `docs/ADOPTION.md` open items, README coverage of `cite-update` and `[[artifact]]` (this change).
 C6. Reference docs: exit statuses, the ledger format and what stays compatible, upgrade notes.
 C7. Library surface: decide which modules are supported, document them, forbid unsafe code, add a library example.
 C8. Designed and unbuilt: `--accept-held`, the content comparison for a held version, `plan --exact`, A5 (waits on Q6).

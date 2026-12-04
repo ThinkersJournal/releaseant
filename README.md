@@ -144,6 +144,43 @@ uploaded, and is off unless you ask. A lookup that fails is `UNKNOWN` and refuse
 "free". Without any owner named it stops with exit 2 rather than call every existing name taken. It only reads, and
 waits a second between owner requests, as crates.io asks.
 
+## Installers and container images beside the crates
+
+A commit can declare `[[artifact]]` tables in `releaseant.toml`: a file for a GitHub release, or an OCI image layout
+directory for a registry. Something else builds them; ReleaseAnt checks each against its declared SHA-256, uploads,
+reads it back by hash, never overwrites, and tags last.
+
+```toml
+[[artifact]]
+name   = "demo-installer"
+kind   = "file"
+path   = "dist/demo.msi"                  # relative to --artifacts-dir
+sha256 = "<64 lowercase hex>"             # or: sums = "dist/SHA256SUMS"
+target = "github-release"
+
+[[artifact]]
+name      = "demo-image"
+kind      = "image"
+source    = "dir:dist/demo-oci"           # an OCI image layout directory
+digest    = "sha256:<64 lowercase hex>"   # or: sums = "dist/SHA256SUMS"
+target    = "ghcr.io/example/demo"
+tags      = ["0.1.0"]
+platforms = ["linux/amd64"]
+```
+
+`plan` lists them. A real `publish` of such a commit needs `--artifacts-dir DIR`, `--tag` and the whole plan (no
+`--only` or `--exclude`): artifacts are staged first, then the crates go up, then images are tagged, the git tag is
+made and the draft release is published. `--artifacts-only` skips the crates; `--crates-only` skips the artifacts.
+Files need `gh`, images need `crane`. This path is newer than crate publishing: no real mixed release has been run,
+and pushing to Docker Hub has not been tried (`docs/ARTIFACTS-DESIGN.md` in the repository).
+
+## After a minor bump: `cite-update`
+
+Once a new `X.Y` is published, `releaseant cite-update --old 0.1 --new 0.2 --served 0.1.4` finds what still cites the
+old one for your own crates (dependency requirements, `name@X.Y`, docs.rs links) and prints a patch. `--served` is
+the version the registry served before the bump. Nothing is written without `--apply`; history files, quotes and
+narration are listed as refused, not edited.
+
 ## Install
 
 From crates.io (Rust 1.89 or newer):

@@ -39,8 +39,9 @@ ledger with `--reuse-verified-hours 48` (the 12-hour default had lapsed by then)
 from the ledger for 43 of 43 crates", built none and took 1 min 20 s; the real ledger was not touched. **Run the
 current release build**: rebuild that executable or point `RELEASEANT_EXE` at one.
 
-**One real gap:** the `verified` events of a run are written only after every crate passed, so a verification that
-fails at crate 40 of 43 leaves nothing to carry over for the 39 that passed. Not built; the PM has been asked.
+**One gap found then, since closed:** the `verified` events of a run were written only after every crate passed, so a
+verification that failed at crate 40 of 43 left nothing to carry over. Each crate is now recorded as soon as it passes
+(`src/pipeline.rs`, `verify_set_observed`).
 
 ## What exists today
 
@@ -238,8 +239,8 @@ For a lane or the PM running `releaseant` instead of a hand-written loop. Each l
 2. **Token handling.** ReleaseAnt does not read or store a token; cargo finds `CARGO_REGISTRY_TOKEN` or
    `credentials.toml`. R4 ran from `credentials.toml` (the vault has no crates.io token, disclosed). Trusted
    Publishing (`PORTFOLIO-ROADMAP.md` C3) would run it in CI and need the ledger somewhere durable. Not designed.
-3. **Name collisions** (fuel's `fuel-core`, `fuel-compression`) are found only at upload. `plan --check-names` is in
-   the design and not built.
+3. **Name collisions** (fuel's `fuel-core`, `fuel-compression`) are found at upload unless asked for first:
+   `plan --check-names` and `publish --check-names` are built and off by default (README).
 4. **A kill between upload and read-back, a lagging index, a real transient failure and the "new crates" 429 wording**
    have not been seen against the real registry; they are covered by fake-registry tests only. A retry after an
    injected `cargo publish` failure was run live (2026-11-02, `docs/R5-LIVE.md`).
