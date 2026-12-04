@@ -8,6 +8,8 @@ use std::io;
 use std::path::Path;
 use std::process::Command;
 
+use crate::proc::{self, Tool};
+
 /// Why a source archive could not be made.
 #[derive(Debug)]
 pub enum SourceError {
@@ -77,11 +79,13 @@ pub fn archive(repo: &Path, sha: &str, dest: &Path) -> Result<(), SourceError> {
     }
     // `cat-file` exits 128 for a missing directory and for an unknown SHA alike, so ask first
     // whether `repo` is a repository at all and pass git's own words on.
-    let probe = Command::new("git")
-        .arg("-C")
-        .arg(repo)
-        .args(["rev-parse", "--git-dir"])
-        .output()?;
+    let probe = proc::output(
+        Command::new("git")
+            .arg("-C")
+            .arg(repo)
+            .args(["rev-parse", "--git-dir"]),
+        Tool::Git,
+    )?;
     if !probe.status.success() {
         return Err(SourceError::NotARepository {
             repo: repo.display().to_string(),
@@ -89,21 +93,25 @@ pub fn archive(repo: &Path, sha: &str, dest: &Path) -> Result<(), SourceError> {
         });
     }
     let commit = format!("{sha}^{{commit}}");
-    let check = Command::new("git")
-        .arg("-C")
-        .arg(repo)
-        .args(["cat-file", "-e", &commit])
-        .output()?;
+    let check = proc::output(
+        Command::new("git")
+            .arg("-C")
+            .arg(repo)
+            .args(["cat-file", "-e", &commit]),
+        Tool::Git,
+    )?;
     if !check.status.success() {
         return Err(SourceError::NotACommit(sha.to_owned()));
     }
-    let out = Command::new("git")
-        .arg("-C")
-        .arg(repo)
-        // The user's core.autocrlf would rewrite line endings in the archive, so the same commit
-        // would package differently on different machines.
-        .args(["-c", "core.autocrlf=false", "archive", "--format=tar", sha])
-        .output()?;
+    let out = proc::output(
+        Command::new("git")
+            .arg("-C")
+            .arg(repo)
+            // The user's core.autocrlf would rewrite line endings in the archive, so the same commit
+            // would package differently on different machines.
+            .args(["-c", "core.autocrlf=false", "archive", "--format=tar", sha]),
+        Tool::Git,
+    )?;
     if !out.status.success() {
         return Err(SourceError::Git(
             String::from_utf8_lossy(&out.stderr).into_owned(),
@@ -151,12 +159,14 @@ impl std::error::Error for TipError {}
 /// # Errors
 /// [`TipError::NotTip`] when origin is elsewhere; [`TipError::Unknown`] when origin cannot be asked.
 pub fn check_tip(repo: &Path, sha: &str) -> Result<(), TipError> {
-    let out = Command::new("git")
-        .arg("-C")
-        .arg(repo)
-        .args(["ls-remote", "--symref", "origin", "HEAD"])
-        .output()
-        .map_err(|e| TipError::Unknown(e.to_string()))?;
+    let out = proc::output(
+        Command::new("git")
+            .arg("-C")
+            .arg(repo)
+            .args(["ls-remote", "--symref", "origin", "HEAD"]),
+        Tool::Git,
+    )
+    .map_err(|e| TipError::Unknown(e.to_string()))?;
     if !out.status.success() {
         return Err(TipError::Unknown(
             String::from_utf8_lossy(&out.stderr).trim().to_owned(),

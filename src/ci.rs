@@ -7,6 +7,7 @@
 use std::process::Command;
 use std::time::Duration;
 
+use crate::proc::{self, Tool};
 use crate::registry::Clock;
 
 /// One workflow run on a commit.
@@ -239,10 +240,12 @@ pub struct GhProbe;
 
 impl GhProbe {
     fn gh(args: &[&str]) -> Result<String, String> {
-        let out = Command::new(std::env::var_os("RELEASEANT_GH").unwrap_or_else(|| "gh".into()))
-            .args(args)
-            .output()
-            .map_err(|e| e.to_string())?;
+        let out = proc::output(
+            Command::new(std::env::var_os("RELEASEANT_GH").unwrap_or_else(|| "gh".into()))
+                .args(args),
+            Tool::Gh,
+        )
+        .map_err(|e| e.to_string())?;
         if !out.status.success() {
             return Err(String::from_utf8_lossy(&out.stderr).trim().to_owned());
         }

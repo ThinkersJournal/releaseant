@@ -28,6 +28,7 @@ pub mod names;
 pub mod pipeline;
 pub mod plan;
 pub mod preflight;
+mod proc;
 pub mod progress;
 pub mod registry;
 pub mod release;

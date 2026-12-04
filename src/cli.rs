@@ -23,6 +23,7 @@ use crate::pipeline::{
     describe_state, package_all, prepare, publish, readback,
 };
 use crate::preflight::{Problem, parse_require};
+use crate::proc::{self, Tool};
 use crate::registry::{Clock, Lookup, Registry};
 use crate::retry::{Ended, RetryPolicy, until_visible};
 use crate::run::{Mode, Options, Outcome};
@@ -397,12 +398,14 @@ fn require_green(
     protection_branch: &str,
 ) -> Result<(), ExitWith> {
     let slug = github.or_else(|| {
-        let out = std::process::Command::new("git")
-            .arg("-C")
-            .arg(&source.repo)
-            .args(["remote", "get-url", "origin"])
-            .output()
-            .ok()?;
+        let out = proc::output(
+            std::process::Command::new("git")
+                .arg("-C")
+                .arg(&source.repo)
+                .args(["remote", "get-url", "origin"]),
+            Tool::Git,
+        )
+        .ok()?;
         slug_of(&String::from_utf8_lossy(&out.stdout))
     });
     let slug = slug.ok_or_else(|| {

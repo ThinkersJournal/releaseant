@@ -285,6 +285,16 @@ pub fn rate_limit_line(text: &str) -> Option<String> {
     Some(line.chars().take(400).collect())
 }
 
+/// `cargo publish` gave no result. One killed part way may have uploaded, so it is never retried
+/// blind: the run stops, and a resume asks the index first.
+fn no_output(e: &std::io::Error) -> Upload {
+    if e.kind() == std::io::ErrorKind::TimedOut {
+        Upload::Unknown(e.to_string())
+    } else {
+        Upload::Transient(format!("could not start cargo: {e}"))
+    }
+}
+
 impl Registry for CratesIo {
     fn lookup(&mut self, name: &str, version: &Version) -> Lookup {
         self.index.lookup(name, version)
@@ -320,7 +330,7 @@ impl Registry for CratesIo {
                 self.marks = marks;
                 o
             }
-            Err(e) => return Upload::Transient(format!("could not start cargo: {e}")),
+            Err(e) => return no_output(&e),
         };
         let class = classify(out.success, &out.text);
         if matches!(class, Class::RateLimited { .. }) {
@@ -359,6 +369,14 @@ mod tests {
         );
         let long = format!("x status 429 {}", "y".repeat(1000));
         assert_eq!(rate_limit_line(&long).unwrap().chars().count(), 400);
+    }
+
+    #[test]
+    fn a_killed_upload_is_unknown_and_a_start_failure_is_retried() {
+        let killed = std::io::Error::new(std::io::ErrorKind::TimedOut, "late");
+        assert!(matches!(no_output(&killed), Upload::Unknown(_)));
+        let missing = std::io::Error::new(std::io::ErrorKind::NotFound, "no cargo");
+        assert!(matches!(no_output(&missing), Upload::Transient(_)));
     }
 
     #[test]

@@ -221,6 +221,19 @@ registry): `--exclude NAME --exclude-reason "waits for the other project's relea
 one crate that cannot build on this machine: `--no-verify-crate NAME --reason "needs CUDA"` (it is checked as a
 consumer after upload instead).
 
+## Time limits and prompts
+
+Every `git`, `gh`, `crane` and `cargo` process that ReleaseAnt starts gets no input and has a time limit. At the limit it is killed, with the processes it started, and the command reports which one did not finish. A `cargo publish` killed this way may already have uploaded, so the run stops instead of retrying, and the next run asks the index first.
+
+| Process | Limit (seconds) | Variable |
+|---|---|---|
+| `git` | 600 | `RELEASEANT_GIT_TIMEOUT_SECS` |
+| `gh` | 1800 | `RELEASEANT_GH_TIMEOUT_SECS` |
+| `crane` | 3600 | `RELEASEANT_CRANE_TIMEOUT_SECS` |
+| `cargo` | 7200 | `RELEASEANT_CARGO_TIMEOUT_SECS` |
+
+`git` and `gh` are told not to prompt (`GIT_TERMINAL_PROMPT=0`, `GCM_INTERACTIVE=never`, `GH_PROMPT_DISABLED=1`), so a missing credential is an error. `ssh` can still ask for a key passphrase on the terminal; load the key into an agent first, or the time limit ends the wait.
+
 ## What it checks that a hand-written loop usually does not
 
 - Dependencies go first, including versioned dev-dependencies; a cycle is an error that names its members.

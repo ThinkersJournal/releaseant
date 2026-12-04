@@ -4,9 +4,10 @@ use std::ffi::OsString;
 use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::time::Instant;
 
+use crate::proc::{self, Tool};
 use semver::Version;
 
 use crate::metadata::Metadata;
@@ -81,11 +82,11 @@ impl Cargo {
     pub fn run(&self, dir: &Path, args: &[&str]) -> io::Result<Output> {
         // Colour codes would break the line-anchored patterns in `classify` (CI sets
         // CARGO_TERM_COLOR=always), and the environment overrides any cargo config file.
-        let out = Command::new(&self.bin)
-            .args(args)
+        let mut cmd = Command::new(&self.bin);
+        cmd.args(args)
             .env("CARGO_TERM_COLOR", "never")
-            .current_dir(dir)
-            .output()?;
+            .current_dir(dir);
+        let out = proc::output(&mut cmd, Tool::Cargo)?;
         let mut text = String::from_utf8_lossy(&out.stderr).into_owned();
         text.push_str(&String::from_utf8_lossy(&out.stdout));
         Ok(Output {
@@ -104,32 +105,15 @@ impl Cargo {
         dir: &Path,
         args: &[&str],
     ) -> io::Result<(Output, Vec<(f64, String)>)> {
-        use std::io::{BufRead, Read};
         let started = Instant::now();
-        let mut child = Command::new(&self.bin)
-            .args(args)
+        let mut cmd = Command::new(&self.bin);
+        cmd.args(args)
             .env("CARGO_TERM_COLOR", "never")
-            .current_dir(dir)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()?;
-        let mut stdout = child.stdout.take().expect("stdout is piped");
-        let drain = std::thread::spawn(move || {
-            let mut b = Vec::new();
-            let _ = stdout.read_to_end(&mut b);
-            b
-        });
-        let mut stderr = io::BufReader::new(child.stderr.take().expect("stderr is piped"));
-        let (mut err, mut raw, mut marks) = (Vec::new(), Vec::new(), Vec::new());
+            .current_dir(dir);
+        let mut marks = Vec::new();
         let mut compiling = false;
-        loop {
-            raw.clear();
-            if stderr.read_until(b'\n', &mut raw)? == 0 {
-                break;
-            }
-            err.extend_from_slice(&raw);
-            let line = String::from_utf8_lossy(&raw);
+        let out = proc::lines(&mut cmd, Tool::Cargo, &mut |raw| {
+            let line = String::from_utf8_lossy(raw);
             let first_compile = !compiling && line.trim_start().starts_with("Compiling ");
             if first_compile {
                 compiling = true;
@@ -139,14 +123,12 @@ impl Cargo {
                 text.truncate(text.char_indices().nth(120).map_or(text.len(), |(i, _)| i));
                 marks.push((started.elapsed().as_secs_f64(), text));
             }
-        }
-        let status = child.wait()?;
-        let out = drain.join().unwrap_or_default();
-        let mut text = String::from_utf8_lossy(&err).into_owned();
-        text.push_str(&String::from_utf8_lossy(&out));
+        })?;
+        let mut text = String::from_utf8_lossy(&out.stderr).into_owned();
+        text.push_str(&String::from_utf8_lossy(&out.stdout));
         Ok((
             Output {
-                success: status.success(),
+                success: out.status.success(),
                 text,
             },
             marks,
