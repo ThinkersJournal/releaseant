@@ -292,6 +292,25 @@ mod tests {
         }
     }
 
+    // The compatibility promise of docs/REFERENCE.md: every event name ever written still reads, a
+    // field a later release adds is ignored, and the reference lists each name.
+    #[test]
+    fn every_documented_event_name_still_reads() {
+        let names = "planned verified exception upload_started upload_finished classified visible missing             waiting skipped finished yanked tagged phase artifact_verified artifact_upload_started             artifact_upload_finished artifact_visible artifact_held artifact_failed artifact_promoted";
+        let reference = include_str!("../docs/REFERENCE.md");
+        for name in names.split_whitespace() {
+            let line =
+                format!(r#"{{"ts":"t","run":"r","sha":"s","event":"{name}","added_later":1}}"#);
+            let event: Event =
+                serde_json::from_str(&line).unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_eq!(serde_json::to_value(event.event).unwrap(), name);
+            assert!(
+                reference.contains(&format!("`{name}`")),
+                "{name} undocumented"
+            );
+        }
+    }
+
     // T16: round trip, torn last line tolerated, corrupt middle line is an error.
     #[test]
     fn round_trip_and_torn_tail_is_dropped() {

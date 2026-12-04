@@ -281,6 +281,8 @@ Every `git`, `gh`, `crane` and `cargo` process that ReleaseAnt starts gets no in
 - Publish metadata the registry refuses (see Hello) stops the run before anything is written, with every problem
   listed; the quality fields it accepts without are warnings, and `--require-metadata` makes them errors.
 
+Exit statuses, the ledger format and upgrade notes: `docs/REFERENCE.md`.
+
 More, in the clone: `docs/DESIGN.md` (how it works and why), `ROADMAP.md`, `CHANGELOG.md`.
 
 Part of the ant family of shared building blocks. Licensed under MIT OR Apache-2.0.
