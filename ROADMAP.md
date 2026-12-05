@@ -15,10 +15,10 @@ R9. Artifacts stage (CireSnave 2026-11-08 via the PM): publish installers (GitHu
 ## Production completeness (PM TASK 2026-12-04; read at `ef473da`, no build). Taken in this order.
 
 C2. One writer per ledger: a lock held by `publish` and `yank` (this change; minimum Rust 1.89).
-C3. Deadlines for the `git`, `gh`, `crane` and `cargo` subprocesses, and no interactive prompt from `git`.
-C4. Security note (what a run trusts and executes), and keep registry tokens out of the verification build's environment.
-C5. Correct stale text: `--crates-only` help, `docs/ADOPTION.md` open items, README coverage of `cite-update` and `[[artifact]]`.
-C6. Reference docs: exit statuses, the ledger format and what stays compatible, upgrade notes.
-C7. Library surface: decide which modules are supported, document them, forbid unsafe code, add a library example.
-C8. Designed and unbuilt: `--accept-held`, the content comparison for a held version, `plan --exact`, A5 (waits on Q6).
-C9. Measure on the real registry what only fakes cover (kill before read-back, lagging index, transient failure) and a Linux or macOS stranger trial.
+C3. Deadlines for the `git`, `gh`, `crane` and `cargo` subprocesses, and no interactive prompt from `git` (this change; `src/proc.rs`).
+C4. Security note (what a run trusts and executes), and keep registry tokens out of the verification build's environment (this change; `SECURITY.md`; `cargo publish`'s own build still has the token).
+C5. Correct stale text: `--crates-only` help, `docs/ADOPTION.md` open items, README coverage of `cite-update` and `[[artifact]]` (this change).
+C6. Reference docs: exit statuses, the ledger format and what stays compatible, upgrade notes (this change; `docs/REFERENCE.md`).
+C7. Library surface: decide which modules are supported, document them, forbid unsafe code, add a library example (this change; `src/lib.rs`, `examples/plan_order.rs`).
+C8. Designed and unbuilt: the content comparison for a held version and `plan --exact` (both done, this change), A5 (waits on Q6). `--accept-held` is not to be built (PM ruling 2026-12-04, relayed by pm-ants: no override flag; the PM lifts a hold when one must be overridden).
+C9. Measure on the real registry what only fakes cover (kill before read-back, lagging index, transient failure) and a Linux or macOS stranger trial (Linux done 2026-12-04, `docs/PUBLISH-PLAN.md`; the real-registry measurements are a PM-run rehearsal, `docs/C9-RUNBOOK.md`, not yet run).

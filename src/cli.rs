@@ -23,6 +23,7 @@ use crate::pipeline::{
     describe_state, package_all, prepare, publish, readback,
 };
 use crate::preflight::{Problem, parse_require};
+use crate::proc::{self, Tool};
 use crate::registry::{Clock, Lookup, Registry};
 use crate::retry::{Ended, RetryPolicy, until_visible};
 use crate::run::{Mode, Options, Outcome};
@@ -90,6 +91,10 @@ enum Command {
         /// Also ask the index whether every dependency outside the set is satisfiable (needs network).
         #[arg(long)]
         check_externals: bool,
+        /// Package the commit and take the dependency edges from the packaged manifests. Where they
+        /// differ from the usual rule, print the difference, order by the packaged ones and exit 1.
+        #[arg(long)]
+        exact: bool,
         /// Refuse (exit 4) a crate whose `rust-version` is older than a dependency needs: no matching
         /// published version fits it, or a crate of the set declares a newer one. Notes (an older
         /// matching version fits) are printed and do not refuse (needs network).
@@ -230,9 +235,9 @@ enum Command {
             conflicts_with_all = ["crates_only", "only", "exclude", "tag", "retries"]
         )]
         artifacts_only: bool,
-        /// Publish only the crates; declared artifacts are left alone (the behaviour before artifacts
-        /// existed). Without this or `--artifacts-only`, a real run refuses when artifacts are declared:
-        /// the mixed release is not wired to this command yet.
+        /// Publish only the crates; declared artifacts are left alone. Without this or
+        /// `--artifacts-only`, a commit that declares artifacts publishes them with the crates; a real
+        /// run of that kind needs `--artifacts-dir`, `--tag` and the whole plan.
         #[arg(long)]
         crates_only: bool,
         /// The GitHub `owner/name` the file artifacts go to, when the crates' `repository` does not
@@ -397,12 +402,14 @@ fn require_green(
     protection_branch: &str,
 ) -> Result<(), ExitWith> {
     let slug = github.or_else(|| {
-        let out = std::process::Command::new("git")
-            .arg("-C")
-            .arg(&source.repo)
-            .args(["remote", "get-url", "origin"])
-            .output()
-            .ok()?;
+        let out = proc::output(
+            std::process::Command::new("git")
+                .arg("-C")
+                .arg(&source.repo)
+                .args(["remote", "get-url", "origin"]),
+            Tool::Git,
+        )
+        .ok()?;
         slug_of(&String::from_utf8_lossy(&out.stdout))
     });
     let slug = slug.ok_or_else(|| {
@@ -511,6 +518,7 @@ fn real_main(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
         Command::Plan {
             source: s,
             check_externals,
+            exact,
             check_rust_version,
             exclude,
             only,
@@ -550,11 +558,24 @@ fn real_main(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
                     };
                     p.plan = p.plan.without(&exclude.into_iter().collect());
                     let warnings = check_metadata(&p, &require)?;
-                    Ok((p, warnings))
+                    // Inside the closure: packaging reads the archive, which goes afterwards.
+                    let mut differences = Vec::new();
+                    if exact {
+                        let packaged = package_all(&cargo, &p, &work.join("target"))?;
+                        let edges = crate::exact::packaged_edges(&p.plan, &packaged)?;
+                        (p.plan, differences) = crate::exact::compare(&p.plan, &edges)?;
+                    }
+                    Ok((p, warnings, differences))
                 });
             let _ = std::fs::remove_dir_all(&work);
-            let (prepared, warnings) = prepared?;
+            let (prepared, warnings, differences) = prepared?;
             print_warnings(&warnings);
+            for d in &differences {
+                eprintln!("EDGE DIFFERS: {d}");
+            }
+            if exact && differences.is_empty() {
+                eprintln!("exact: the packaged manifests give the same edges");
+            }
             if registry {
                 let mut idx = IndexRegistry(Index::new(INDEX_URL));
                 let states = readback(&prepared, &mut idx);
@@ -582,7 +603,7 @@ fn real_main(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
             if !check_externals {
                 return msrv_refused
                     .or(names_refused)
-                    .map_or(Ok(true), |e| Err(e.into()));
+                    .map_or(Ok(differences.is_empty()), |e| Err(e.into()));
             }
             let mut idx = IndexRegistry(Index::new(INDEX_URL));
             let missing = missing_externals(&prepared.meta, &prepared.plan, &mut idx)?;
@@ -616,7 +637,7 @@ fn real_main(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
             if let Some(e) = msrv_refused.or(names_refused) {
                 return Err(e.into());
             }
-            Ok(missing.is_empty() && crane_ok)
+            Ok(missing.is_empty() && crane_ok && differences.is_empty())
         }
         Command::Verify { source: s, policy } => {
             let require = policy.set()?;

@@ -18,6 +18,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use crate::proc::{self, Tool};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -596,9 +597,7 @@ pub struct Crane {
 
 impl Crane {
     fn run(&self, args: &[&str]) -> Result<std::process::Output, String> {
-        Command::new(&self.exe)
-            .args(args)
-            .output()
+        proc::output(Command::new(&self.exe).args(args), Tool::Crane)
             .map_err(|e| format!("{} could not be run: {e}", self.exe.display()))
     }
 

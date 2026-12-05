@@ -11,6 +11,7 @@ use std::fmt;
 use std::path::Path;
 use std::process::Command;
 
+use crate::proc::{self, Tool};
 use semver::Version;
 
 use crate::ledger::{Event, EventKind};
@@ -294,13 +295,15 @@ pub fn release_version(plan: &Plan, explicit: Option<&Version>) -> Result<Versio
 
 /// `git -C repo <config> <args>`: trimmed stdout, or git's stderr as the error.
 fn run_git(repo: &Path, config: &[&str], args: &[&str]) -> Result<String, TagError> {
-    let out = Command::new("git")
-        .arg("-C")
-        .arg(repo)
-        .args(config)
-        .args(args)
-        .output()
-        .map_err(|e| TagError::Git(e.to_string()))?;
+    let out = proc::output(
+        Command::new("git")
+            .arg("-C")
+            .arg(repo)
+            .args(config)
+            .args(args),
+        Tool::Git,
+    )
+    .map_err(|e| TagError::Git(e.to_string()))?;
     if out.status.success() {
         Ok(String::from_utf8_lossy(&out.stdout).trim().to_owned())
     } else {

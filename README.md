@@ -45,7 +45,7 @@ error: not a full 40-hex commit SHA: "main" (get one with `git rev-parse main`)
 
 ### The workspace those commands ran on
 
-Two crates, in directories of those names (`mkdir -p releaseant-demo-core/src releaseant-demo-app/src`), each with an empty
+In a new, empty directory, make two crates in directories of those names (`mkdir -p releaseant-demo-core/src releaseant-demo-app/src`), each with an empty
 `src/lib.rs` and a `README.md` (any text), committed in git (`git init`, `git add -A`,
 `git commit -m init`). On a machine with no git identity that last command stops with "Author identity unknown"; run
 `git config user.name "Your Name"` and `git config user.email you@example.com` (inside this repository), then commit again. Or skip this: `sh examples/make-demo.sh` (shipped in the package and the repository) builds exactly this workspace in `./releaseant-demo`, setting a repo-local identity only if you have none. What follows is what it writes:
@@ -107,6 +107,9 @@ exit status 2 before it reads or writes the ledger. The system drops the lock wh
 is nothing to delete. The lock is on this machine's file: it does not stop a run that uses another ledger or runs on
 another machine.
 
+`plan --exact` also packages the commit and takes the dependency order from the packaged manifests; if that differs
+from the usual rule it says where and exits 1.
+
 ## Before it uploads anything: the metadata check
 
 Before anything is uploaded, `plan` checks every crate's publish
@@ -144,9 +147,47 @@ uploaded, and is off unless you ask. A lookup that fails is `UNKNOWN` and refuse
 "free". Without any owner named it stops with exit 2 rather than call every existing name taken. It only reads, and
 waits a second between owner requests, as crates.io asks.
 
+## Installers and container images beside the crates
+
+A commit can declare `[[artifact]]` tables in `releaseant.toml`: a file for a GitHub release, or an OCI image layout
+directory for a registry. Something else builds them; ReleaseAnt checks each against its declared SHA-256, uploads,
+reads it back by hash, never overwrites, and tags last.
+
+```toml
+[[artifact]]
+name   = "demo-installer"
+kind   = "file"
+path   = "dist/demo.msi"                  # relative to --artifacts-dir
+sha256 = "<64 lowercase hex>"             # or: sums = "dist/SHA256SUMS"
+target = "github-release"
+
+[[artifact]]
+name      = "demo-image"
+kind      = "image"
+source    = "dir:dist/demo-oci"           # an OCI image layout directory
+digest    = "sha256:<64 lowercase hex>"   # or: sums = "dist/SHA256SUMS"
+target    = "ghcr.io/example/demo"
+tags      = ["0.1.0"]
+platforms = ["linux/amd64"]
+```
+
+`plan` lists them. A real `publish` of such a commit needs `--artifacts-dir DIR`, `--tag` and the whole plan (no
+`--only` or `--exclude`): artifacts are staged first, then the crates go up, then images are tagged, the git tag is
+made and the draft release is published. `--artifacts-only` skips the crates; `--crates-only` skips the artifacts.
+Files need `gh`, images need `crane`. This path is newer than crate publishing: no real mixed release has been run,
+and pushing to Docker Hub has not been tried (`docs/ARTIFACTS-DESIGN.md` in the repository).
+
+## After a minor bump: `cite-update`
+
+Once a new `X.Y` is published, `releaseant cite-update --old 0.1 --new 0.2 --served 0.1.4` finds what still cites the
+old one for your own crates (dependency requirements, `name@X.Y`, docs.rs links) and prints a patch. `--served` is
+the version the registry served before the bump. Nothing is written without `--apply`; history files, quotes and
+narration are listed as refused, not edited.
+
 ## Install
 
-From crates.io (Rust 1.89 or newer):
+From crates.io (Rust 1.89 or newer). On Linux the build also needs the OpenSSL headers and `pkg-config` (Debian and
+Ubuntu: `libssl-dev pkg-config`):
 
 ```console
 cargo install releaseant
@@ -172,7 +213,8 @@ releaseant publish --sha $SHA --execute
   and then stops with the run resumable. **Run the same command again to resume**: it skips what this tool already
   uploaded from this commit and continues. A version that is on the index but that the ledger does not show this
   tool uploading from this commit is reported as `HELD` and the run stops (someone else's publish, or a lost
-  ledger); `--accept-held` does not exist yet.
+  ledger); the stop says whether the registry's `.crate` is byte-identical to your package (a difference does not prove
+  different code). `--accept-held` does not exist.
   A crate published by hand (for example with `cargo publish -p`) will hold a later run for that crate and
   version. To go on, the release owner (whoever decides what goes up) adds one line to the ledger (`.releaseant/ledger.jsonl`) after checking that the
   registry's copy is ours (compare its index checksum with a `cargo package` of that commit), naming the commit
@@ -221,6 +263,19 @@ registry): `--exclude NAME --exclude-reason "waits for the other project's relea
 one crate that cannot build on this machine: `--no-verify-crate NAME --reason "needs CUDA"` (it is checked as a
 consumer after upload instead).
 
+## Time limits and prompts
+
+Every `git`, `gh`, `crane` and `cargo` process that ReleaseAnt starts gets no input and has a time limit. At the limit it is killed, with the processes it started, and the command reports which one did not finish. A `cargo publish` killed this way may already have uploaded, so the run stops instead of retrying, and the next run asks the index first.
+
+| Process | Limit (seconds) | Variable |
+|---|---|---|
+| `git` | 600 | `RELEASEANT_GIT_TIMEOUT_SECS` |
+| `gh` | 1800 | `RELEASEANT_GH_TIMEOUT_SECS` |
+| `crane` | 3600 | `RELEASEANT_CRANE_TIMEOUT_SECS` |
+| `cargo` | 7200 | `RELEASEANT_CARGO_TIMEOUT_SECS` |
+
+`git` and `gh` are told not to prompt (`GIT_TERMINAL_PROMPT=0`, `GCM_INTERACTIVE=never`, `GH_PROMPT_DISABLED=1`), so a missing credential is an error. `ssh` can still ask for a key passphrase on the terminal; load the key into an agent first, or the time limit ends the wait.
+
 ## What it checks that a hand-written loop usually does not
 
 - Dependencies go first, including versioned dev-dependencies; a cycle is an error that names its members.
@@ -230,6 +285,8 @@ consumer after upload instead).
 - A registry lookup that fails stops the run; it is never read as "not published".
 - Publish metadata the registry refuses (see Hello) stops the run before anything is written, with every problem
   listed; the quality fields it accepts without are warnings, and `--require-metadata` makes them errors.
+
+Exit statuses, the ledger format and upgrade notes: `docs/REFERENCE.md`.
 
 More, in the clone: `docs/DESIGN.md` (how it works and why), `ROADMAP.md`, `CHANGELOG.md`.
 

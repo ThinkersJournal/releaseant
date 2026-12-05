@@ -15,8 +15,9 @@
 use std::collections::HashMap;
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 
+use crate::proc::{self, Tool};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -151,9 +152,8 @@ impl GhForge {
 
     fn run(&self, args: &[&str]) -> Result<Vec<u8>, String> {
         let mut cmd = Command::new(&self.exe);
-        cmd.args(args).stdin(Stdio::null());
-        let out = cmd
-            .output()
+        cmd.args(args);
+        let out = proc::output(&mut cmd, Tool::Gh)
             .map_err(|e| format!("{} could not be run: {e}", self.exe.display()))?;
         if out.status.success() {
             Ok(out.stdout)

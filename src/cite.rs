@@ -18,6 +18,8 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use crate::proc::{self, Tool};
+
 /// What to do.
 pub struct Request<'a> {
     /// Tree to read (a `git archive` copy, or a worktree).
@@ -87,12 +89,14 @@ fn xy(v: &str) -> Option<String> {
 /// Enumerate from the index when the root is a git tree; otherwise walk (and say so).
 fn list_files(root: &Path) -> Result<(Vec<String>, &'static str), CiteError> {
     if root.join(".git").exists() {
-        let o = Command::new("git")
-            .arg("-C")
-            .arg(root)
-            .args(["ls-files", "-z"])
-            .output()
-            .map_err(|e| CiteError::Io(format!("git ls-files: {e}")))?;
+        let o = proc::output(
+            Command::new("git")
+                .arg("-C")
+                .arg(root)
+                .args(["ls-files", "-z"]),
+            Tool::Git,
+        )
+        .map_err(|e| CiteError::Io(format!("git ls-files: {e}")))?;
         if o.status.success() {
             let v = String::from_utf8_lossy(&o.stdout)
                 .split('\0')

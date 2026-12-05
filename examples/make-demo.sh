@@ -50,4 +50,4 @@ git init -q
 git config user.name >/dev/null || git config user.name "ReleaseAnt demo"
 git config user.email >/dev/null || git config user.email demo@example.invalid
 git add -A && git commit -q -m init
-echo "demo ready: cd releaseant-demo, then see examples/hello.sh"
+echo "demo ready: cd releaseant-demo, then run the three hello-world commands in the README"
