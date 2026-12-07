@@ -239,6 +239,44 @@ mod tests {
         assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "0 never 1");
     }
 
+    // The grandchild's pid comes back through a file; `ps` then says whether it still runs.
+    #[cfg(unix)]
+    #[test]
+    fn killing_the_tree_ends_a_grandchild_too() {
+        let tmp = tempfile::tempdir().unwrap();
+        let file = tmp.path().join("pid");
+        let mut child = Command::new("sh")
+            .args(["-c", "sleep 40 & echo $! > \"$0\"; wait"])
+            .arg(&file)
+            .spawn()
+            .unwrap();
+        let started = Instant::now();
+        let pid = loop {
+            let text = std::fs::read_to_string(&file).unwrap_or_default();
+            if text.ends_with('\n') {
+                break text.trim().to_owned();
+            }
+            assert!(started.elapsed() < Duration::from_secs(10), "no pid");
+            std::thread::sleep(TICK);
+        };
+        let alive = || {
+            let out = Command::new("ps")
+                .args(["-o", "stat=", "-p", &pid])
+                .output()
+                .unwrap();
+            let state = String::from_utf8_lossy(&out.stdout);
+            // A zombie has ended; it only waits to be reaped.
+            !state.trim().is_empty() && !state.trim().starts_with('Z')
+        };
+        assert!(alive(), "the grandchild never ran");
+        kill_tree(&mut child);
+        let killed = Instant::now();
+        while alive() {
+            assert!(killed.elapsed() < Duration::from_secs(10), "{pid} survived");
+            std::thread::sleep(TICK);
+        }
+    }
+
     // The control for the deadline: a run within it returns both streams and the status.
     #[test]
     fn a_finished_process_returns_what_command_output_returns() {
