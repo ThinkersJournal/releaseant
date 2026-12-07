@@ -1,4 +1,4 @@
-# Captured cargo output
+# Captured cargo output and ledgers
 
 Real output as cargo printed it (git may normalise line endings), kept so `classify` is tested against what cargo actually printed.
 A pattern with no sample here does not ship (DESIGN section 4); it classifies as `Unknown`.
@@ -21,3 +21,6 @@ sample). A variant with different middle text is a **guess** until a sample exis
 `rate_limited_live_20261125.txt` is lines 498 to 499 of `C:/Projects/.lane-state/publish-baracuda-rest-alpha186.out`, a
 baracuda alpha.186 publish read by this lane on 2026-11-25 (cargo's `Caused by:` block, retry-after `Wed, 25 Nov 2026
 08:29:14 GMT`). It is the "updates to existing crates" limit again, so it does not settle the "new crates" variant.
+
+`ledger_killed_after_upload_20261207.jsonl` is not cargo output: it is the whole ledger of the run the PM killed after
+cargo printed `Uploaded` (`c9-out/ledger-after-kill.jsonl`, 2026-12-07, `docs/R5-LIVE.md` section 15), unedited.

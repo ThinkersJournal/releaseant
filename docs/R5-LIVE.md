@@ -124,7 +124,8 @@ failure, not a measured one. The upload, crates.io and the index read-back are r
 
 Attempt 1's line in that transcript reads `attempt 1 of 4: not yet on the registry: ["unrecognised upload result ...\r\n"]`: right outcome, poor wording (a run that stopped is not "not yet on the registry", and the debug form shows the line ending as `\r\n`). Fixed after this run: the line now reads `attempt 1 of 4: the run did not complete: <reason>` (`a_stopped_run_is_reported_as_not_complete`).
 
-What stays unmeasured: a real transient network failure, and a lagging index (neither can be forced on crates.io).
+What stays unmeasured: a real transient network failure, and a lagging index (neither can be forced on crates.io; both
+still UNMEASURED after section 15).
 The loop's reaction to both is the same code path as the injected failure (a run that does not end with the index
 showing every crate) and is covered by the unit tests in `src/retry.rs`.
 
@@ -1023,3 +1024,35 @@ The AOCL, onemkl and Unpopped versions are **several a day**: aocl went 0.2.5 to
 **New in these logs.** (1) `auth-framework`'s log reads `required check 'Performance Tests' is skipped on main and accepted by --accept-skipped (the PM read why)`: an explicit acceptance of a skipped required check that the tool printed rather than refused. (2) `vulkane-msl-emit` is `SKIPPED-NEW` again, and the dry-run count there is 15 with `already-current=1`, as in 13g. (3) Only aocl's log has `package-files check exit 0:`; every other log says `this repo has no tools/check-package-files.py`. (4) auth-framework went from rc217 to rc337, and baracuda's `-cuda-emit`, `-cuda-parse` and `-cuda-seam` from 0.64.0 to 0.66.0: numbers skip (the PM's allocation, as 13g says), and this lane did not read what the versions contained.
 
 **Not read:** the registry (so no `created_at`, no yank state, no crate this lane did not see in a log); any run a later run overwrote, including all but the last publish of fuel, vulkane, onemkl, Unpopped, aocl and baracuda in the window; the full text of any 429; the tails of the `Published` lines, which the logs cut off.
+
+## 15. C9 on the real registry (2026-12-07): a kill between upload and read-back, PM-run
+
+The PM ran `docs/rehearsal/c9.sh` (`docs/C9-RUNBOOK.md`) at 13:28Z: releaseant 0.1.1, cargo 1.100.1, source commit
+`0abd846db1aad220a206c13fce15ff163fc7c959`, exit 0. The lane read the PM's output files; it ran nothing against the
+registry except one index read for the yank state.
+
+**(a) Kill between upload and read-back: MEASURED once.**
+
+| time (UTC) | what |
+|---|---|
+| 13:28:14 | `readback`: `core`, `mid`, `top` all `ABSENT` |
+| 13:28:29 | ledger `upload_started` for `core` |
+| 13:28:32 | cargo prints `Uploaded releaseant-rehearsal-core v0.0.4`; the process tree is killed. The ledger ends at `upload_started` (`tests/fixtures/ledger_killed_after_upload_20261207.jsonl`) |
+| 13:28:33 | `readback`: `core` present (`fccd835e9505...`), `mid` and `top` `ABSENT` |
+| 13:28:39 | resume: three verifications carried over; `core` `classified: already-published`, not uploaded again |
+| 13:28:48 | `mid` and `top` uploaded and read back; `finished complete`, exit 0 |
+
+**`core`'s bytes were not compared**: the `already-published` path does not compare checksums. One run on one set says
+nothing about a kill at another moment (before cargo prints `Uploaded`, for example).
+
+**(b) A lagging index: UNMEASURED.** No releaseant lookup answered `ABSENT` after an upload. The watcher (about one
+request a second, running throughout) first listed each version at 13:28:32.9 (`core`), 13:28:43.7 (`mid`) and
+13:28:47.5 (`top`), against the index's `pubtime` of :31, :41 and :46: 1.5 to 2.8 s, across two clocks and from this
+box through one CDN edge. cargo printed `Published` 1.4 s (`mid`) and 1.2 s (`top`) after `Uploaded`, its ordinary
+wait; releaseant's own waiting was never needed.
+
+**(c) A real transient failure: UNMEASURED.** None occurred, and no 429. No new cargo error text, so no new
+classification fixture.
+
+**Yank.** All three 0.0.4 versions yanked after the measurement; the sparse index, read 2026-12-07 by the lane, shows
+`yanked: true` for each (and `false` for 0.0.3).

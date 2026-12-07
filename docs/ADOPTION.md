@@ -241,9 +241,10 @@ For a lane or the PM running `releaseant` instead of a hand-written loop. Each l
    Publishing (`PORTFOLIO-ROADMAP.md` C3) would run it in CI and need the ledger somewhere durable. Not designed.
 3. **Name collisions** (fuel's `fuel-core`, `fuel-compression`) are found at upload unless asked for first:
    `plan --check-names` and `publish --check-names` are built and off by default (README).
-4. **A kill between upload and read-back, a lagging index, a real transient failure and the "new crates" 429 wording**
-   have not been seen against the real registry; they are covered by fake-registry tests only. A retry after an
-   injected `cargo publish` failure was run live (2026-11-02, `docs/R5-LIVE.md`).
+4. **A lagging index, a real transient failure and the "new crates" 429 wording** are UNMEASURED against the real
+   registry; they are covered by fake-registry tests only. A kill between upload and read-back was measured once on
+   2026-12-07 (`docs/R5-LIVE.md` section 15). A retry after an injected `cargo publish` failure was run live
+   (2026-11-02).
 5. **Windows only for real runs.** The rehearsal and every real read here were on this machine; CI runs the tests
    on Linux and macOS too. A real tag push from a lane uses the repository's own git identity and credentials.
 6. **`--no-verify` is not gone, it is explicit.** A set whose crates all need `--no-verify-crate` is no safer
