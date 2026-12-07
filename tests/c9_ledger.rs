@@ -16,7 +16,10 @@ fn the_ledger_of_a_real_killed_upload_ends_at_upload_started() {
     let events = Ledger::open(&path).unwrap().read().unwrap();
     let last = events.last().unwrap();
     assert_eq!(last.event, EventKind::UploadStarted);
-    assert_eq!(last.crate_name.as_deref(), Some("releaseant-rehearsal-core"));
+    assert_eq!(
+        last.crate_name.as_deref(),
+        Some("releaseant-rehearsal-core")
+    );
     assert_eq!(last.version.as_deref(), Some("0.0.4"));
     assert!(
         !events
