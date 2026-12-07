@@ -67,6 +67,44 @@ fn is_registry_token(name: &str) -> bool {
         || (name.starts_with("CARGO_REGISTRIES_") && name.ends_with("_TOKEN"))
 }
 
+/// Windows error 206 ("filename or extension is too long"), seen when a compiler wrapper spawns
+/// rustc. cargo does not say a wrapper is involved, so say what to try (ROADMAP C10).
+fn add_wrapper_hint(text: &mut String, wrappers: &[(&str, Option<OsString>)]) {
+    if !text.contains("(os error 206)") {
+        return;
+    }
+    let set: Vec<String> = wrappers
+        .iter()
+        .filter_map(|(name, value)| {
+            let value = value.as_ref().filter(|v| !v.is_empty())?;
+            Some(format!("{name}={}", value.to_string_lossy()))
+        })
+        .collect();
+    let seen = if set.is_empty() {
+        "no wrapper variable is set; check build.rustc-wrapper in the cargo config".to_owned()
+    } else {
+        set.join(", ")
+    };
+    text.push_str(&format!(
+        "\nreleaseant: os error 206 can come from a compiler wrapper such as sccache ({seen}). \
+         Run again with RUSTC_WRAPPER set to an empty value.\n"
+    ));
+}
+
+/// stderr followed by stdout, with the hint above when a failure calls for it.
+fn combined(out: &std::process::Output) -> Output {
+    let mut text = String::from_utf8_lossy(&out.stderr).into_owned();
+    text.push_str(&String::from_utf8_lossy(&out.stdout));
+    if !out.status.success() {
+        let names = ["RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER"];
+        add_wrapper_hint(&mut text, &names.map(|n| (n, std::env::var_os(n))));
+    }
+    Output {
+        success: out.status.success(),
+        text,
+    }
+}
+
 /// A cargo executable.
 #[derive(Debug, Clone)]
 pub struct Cargo {
@@ -116,12 +154,7 @@ impl Cargo {
     /// If cargo cannot be started.
     pub fn run(&self, dir: &Path, args: &[&str]) -> io::Result<Output> {
         let out = proc::output(&mut self.command(dir, args), Tool::Cargo)?;
-        let mut text = String::from_utf8_lossy(&out.stderr).into_owned();
-        text.push_str(&String::from_utf8_lossy(&out.stdout));
-        Ok(Output {
-            success: out.status.success(),
-            text,
-        })
+        Ok(combined(&out))
     }
 
     /// [`Self::run`], also noting when cargo's status lines appeared (see [`phase_line`]; the first
@@ -150,15 +183,7 @@ impl Cargo {
                 marks.push((started.elapsed().as_secs_f64(), text));
             }
         })?;
-        let mut text = String::from_utf8_lossy(&out.stderr).into_owned();
-        text.push_str(&String::from_utf8_lossy(&out.stdout));
-        Ok((
-            Output {
-                success: out.status.success(),
-                text,
-            },
-            marks,
-        ))
+        Ok((combined(&out), marks))
     }
 
     fn run_ok(&self, dir: &Path, args: &[&str]) -> Result<Output, CargoError> {
@@ -305,6 +330,23 @@ pub fn phase_line(line: &str) -> Option<&str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn os_error_206_names_the_wrapper_and_other_failures_do_not() {
+        let set = [("RUSTC_WRAPPER", Some(OsString::from("sccache")))];
+        let mut text = String::from("could not execute process (os error 206)");
+        add_wrapper_hint(&mut text, &set);
+        assert!(text.contains("(RUSTC_WRAPPER=sccache)"), "{text}");
+
+        let mut unset = String::from("(os error 206)");
+        add_wrapper_hint(&mut unset, &[("RUSTC_WRAPPER", None)]);
+        assert!(unset.contains("build.rustc-wrapper"), "{unset}");
+
+        let mut other = String::from("error[E0432]: unresolved import (os error 2)");
+        let before = other.clone();
+        add_wrapper_hint(&mut other, &set);
+        assert_eq!(other, before);
+    }
 
     #[test]
     fn status_lines_are_marked_and_other_lines_are_not() {

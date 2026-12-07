@@ -70,4 +70,24 @@ fn the_packaged_manifests_agree_with_the_usual_rule() {
         err.contains("exact: the packaged manifests give the same edges"),
         "{err}"
     );
+
+    // `verify --only` builds the named crate alone; the crate it depends on is still patched in.
+    let verify = |only: &str| {
+        Command::new(env!("CARGO_BIN_EXE_releaseant"))
+            .args(["verify", "--only", only, "--sha", &sha, "--repo"])
+            .arg(ws)
+            .output()
+            .unwrap()
+    };
+    let out = verify(&high);
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(0), "{err}");
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout).replace('\r', ""),
+        format!("{high}: verified\n")
+    );
+    let out = verify("zzexact-no-such-crate");
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_ne!(out.status.code(), Some(0));
+    assert!(err.contains("zzexact-no-such-crate"), "{err}");
 }

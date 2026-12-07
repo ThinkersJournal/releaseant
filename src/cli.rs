@@ -125,6 +125,10 @@ enum Command {
     Verify {
         #[command(flatten)]
         source: Source,
+        /// Build only this crate (repeatable). The others are still packaged and patched in, so a
+        /// dependency of the set resolves to the commit's own copy.
+        #[arg(long = "only")]
+        only: Vec<String>,
         #[command(flatten)]
         policy: MetadataPolicy,
     },
@@ -639,14 +643,27 @@ fn real_main(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
             }
             Ok(missing.is_empty() && crane_ok && differences.is_empty())
         }
-        Command::Verify { source: s, policy } => {
+        Command::Verify {
+            source: s,
+            only,
+            policy,
+        } => {
             let require = policy.set()?;
             let work = work_dir(&run_id(&s.sha));
             let result = (|| -> Result<bool, PipelineError> {
                 let prepared = prepare(&cargo, &s.repo, &s.sha, &work)?;
+                let order = &prepared.plan.order;
+                if let Some(unknown) = only.iter().find(|n| !order.iter().any(|c| &c.name == *n)) {
+                    return Err(PipelineError::OnlyForUnknownCrate(unknown.clone()));
+                }
+                let skip: Vec<String> = order
+                    .iter()
+                    .map(|c| c.name.clone())
+                    .filter(|n| !only.is_empty() && !only.contains(n))
+                    .collect();
                 print_warnings(&check_metadata(&prepared, &require)?);
                 let packaged = package_all(&cargo, &prepared, &work.join("target"))?;
-                let results = verify_set(&cargo, &packaged, &work.join("verify"), &[])?;
+                let results = verify_set(&cargo, &packaged, &work.join("verify"), &skip)?;
                 let mut ok = true;
                 for (n, r) in results {
                     match r {
