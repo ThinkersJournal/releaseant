@@ -263,6 +263,10 @@ registry): `--exclude NAME --exclude-reason "waits for the other project's relea
 one crate that cannot build on this machine: `--no-verify-crate NAME --reason "needs CUDA"` (it is checked as a
 consumer after upload instead).
 
+`releaseant verify --sha $SHA --only NAME` (repeatable) builds just the named crates; the rest of the set is still
+packaged and patched in. If a build fails with `os error 206` on Windows, a compiler wrapper such as sccache may be
+the cause: run again with `RUSTC_WRAPPER` set to an empty value.
+
 ## Time limits and prompts
 
 Every `git`, `gh`, `crane` and `cargo` process that ReleaseAnt starts gets no input and has a time limit. At the limit it is killed, with the processes it started, and the command reports which one did not finish. A `cargo publish` killed this way may already have uploaded, so the run stops instead of retrying, and the next run asks the index first.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3 — verify --only, and a hint for compiler wrapper failures
+
+`releaseant verify --only NAME` (repeatable) builds just the named crates. A cargo failure with `os error 206` now says that a compiler wrapper may be the cause and how to run without it (ROADMAP C10, C11).
+
 ## 0.1.2 — docs, tests and lock file; no behaviour change
 
 - Test that a timed-out command's grandchildren are killed on Unix. `HANDOFF.md`, a working note, is no longer tracked. Recorded the PM's C9 run on crates.io: a kill between upload and read-back resumed without a second upload (`docs/R5-LIVE.md` section 15; that run's ledger is now a test fixture); a lagging index and a transient failure stay UNMEASURED. `Cargo.lock` takes serde_json 1.0.157 (RUSTSEC-2026-0649/0650).
