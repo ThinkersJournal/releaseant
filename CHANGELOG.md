@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4 — CI action pins
+
+`actions/checkout` pinned to v7.0.1 and `actions/upload-artifact` to v7.0.2, which run on Node 24 (the previous pins targeted the deprecated Node 20); `cargo-deny-action` pinned to v2.1.5.
+
 ## 0.1.3 — verify --only, and a hint for compiler wrapper failures
 
 `releaseant verify --only NAME` (repeatable) builds just the named crates. A cargo failure with `os error 206` now says that a compiler wrapper may be the cause and how to run without it (ROADMAP C10, C11).
