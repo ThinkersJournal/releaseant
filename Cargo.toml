@@ -18,15 +18,15 @@ include = ["src/**", "tests/**", "examples/**", "README.md", "docs/REFERENCE.md"
 runner-tests = []
 
 [dependencies]
-clap = { version = "4.6.7", features = ["derive"] }
-flate2 = "1.1.10"
+clap = { version = "4.6.10", features = ["derive"] }
+flate2 = "1.1.11"
 semver = { version = "1.0.28", features = ["serde"] }
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
-sha2 = "0.11.1"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.3"
 tar = "0.4.46"
-toml = "1.1.8"
-ureq = { version = "3.5.0", default-features = false, features = ["native-tls-no-default", "gzip"] }
+toml = "1.2.3"
+ureq = { version = "3.6.0", default-features = false, features = ["native-tls-no-default", "gzip"] }
 
 [dev-dependencies]
 tempfile = "3.27.0"
