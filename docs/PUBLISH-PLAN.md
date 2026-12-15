@@ -7,7 +7,7 @@ holds only the `0.0.0` placeholder of `releaseant` (index read 2026-10-31: one l
 2026-10-22). Unpublished since then: 0.0.1 to the current version in `Cargo.toml`.
 
 ## What is ready (each read at a named ref)
-- The owed patent re-sweep is done: eighth pass in `docs/PATENT-SWEEP.md` (wording "outside as read", INCOMPLETE).
+- The owed patent re-sweep is done; its record is private (board 635 A), not in this repository.
 - Dry run of the tool on its own repository at `eed29cd988c6b8ff28e297b0ad181c3035cfab18` (0.0.40), release build of the
   same commit, `--ledger` in a scratch file: `plan --registry --check-externals` printed `releaseant 0.0.40 (not on
   registry)` and "every dependency outside the set is on the registry"; `publish --tag` (dry run) packaged 1 crate, verified
