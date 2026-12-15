@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.6 — Docs only: patent records moved out of the public repo; ROADMAP text corrected
+
+- The sweep records and the re-sweep plan (two files under `docs/`) are removed from this repository: the records are private (CireSnave, 2026-12-13). Patent numbers are gone from older entries below, and ROADMAP R6 and `docs/PUBLISH-PLAN.md` now say only that the re-sweeps were done.
+- ROADMAP R5 records which hand-written publish loops are retired (read at fuel `origin/main` 0576f56 and baracuda `origin/main` dfeae9a); R7 and R9 no longer say a Linux stranger is untried or that the artifact stage is not reachable from the CLI.
+
 ## 0.1.5 — dependencies updated; serde moved off yanked 1.0.229
 
 `serde` 1.0.229 has been yanked, so the minimum is now 1.0.230. The other dependencies are updated to their newest
@@ -349,7 +354,7 @@ The advisory `portfolio` job in `ci.yml` now calls the shared workflow at coderi
 
 ## 0.0.25
 
-- `docs/PATENT-SWEEP.md`: sixth pass, the WIPO Patentscope pass (route B) through the web search tool limited to `patentscope.wipo.int`, nine dated queries (P1 to P9), one per idea. Five returned no patent record, four returned unrelated records; one record (WO2002057918) read with `tools/patent-claims.py`, outside as read. Recorded as low-confidence "found nothing"; the sweep stays INCOMPLETE; what was not searched or read is listed.
+- `docs/PATENT-SWEEP.md`: sixth pass, the WIPO Patentscope pass (route B) through the web search tool limited to `patentscope.wipo.int`, nine dated queries (P1 to P9), one per idea. Five returned no patent record, four returned unrelated records; one record read with `tools/patent-claims.py`, outside as read. Recorded as low-confidence "found nothing"; the sweep stays INCOMPLETE; what was not searched or read is listed.
 - `docs/FIRST-REAL-USE.md`: "Notes from the PM's two real publishes" (unpopped 0.34.11, configurant 0.5.33): three first-hand candidates from the PM (silent run, no `--only`, tagging a partial publish) plus two second-hand, labelled so.
 
 ## 0.0.22
@@ -375,7 +380,7 @@ The advisory `portfolio` job in `ci.yml` now calls the shared workflow at coderi
 ## 0.0.17
 
 - `docs/FIRST-REAL-USE.md`: the runbook for the first real publish (the next ConfigurAnt batch, 5 crates, run by the PM with the lane on call): preconditions with the expected output of each, the exact commands, what each output line means, what to read back afterwards, and the recovery for every failure including `PUBLISHED but not tagged`. Built from a full dry run of the same set (753 s on a loaded machine, ledger of 7 events, shared checkout untouched). Writing it found that against the real registry any cargo refusal the tool has no sample for (a missing token, name taken, validation) prints `INTERRUPTED: unrecognised upload result for X: ...` and stops the run, not `FAILED:`.
-- `docs/PATENT-SWEEP.md` fourth pass: six more of the unread results read claim by claim (hits 27 to 32), all outside as read; 32 read in all, 11 unread and listed. The closest on its face is the BlueTie application's claim 1 (identify dependencies, determine ordered lists of execution); its grant (US9477497B2, lapsed) and abandoned continuation need a web browser downloading modules from a server and hard versus soft dependency types. One design constraint added.
+- `docs/PATENT-SWEEP.md` fourth pass: six more of the unread results read claim by claim (hits 27 to 32), all outside as read; 32 read in all, 11 unread and listed. The closest on its face is the BlueTie application's claim 1 (identify dependencies, determine ordered lists of execution); its grant (lapsed) and abandoned continuation need a web browser downloading modules from a server and hard versus soft dependency types. One design constraint added.
 - `SECURITY.md`: a "Supported versions" section, the PM's text verbatim (the latest line gets security fixes; an older line a backport only when it is small; no support period is promised).
 
 ## 0.0.16
@@ -386,7 +391,7 @@ The advisory `portfolio` job in `ci.yml` now calls the shared workflow at coderi
 
 ## 0.0.15
 
-- `docs/PATENT-SWEEP.md` third pass: five of the seen-but-unread results read claim by claim (hits 22 to 26, starting with Amazon's log-based transaction manager, US20150378775A1, read through its grant US10282228B2), all outside as read. 26 read in all, none needs review; 17 results remain unread and are listed. One design constraint added.
+- `docs/PATENT-SWEEP.md` third pass: five of the seen-but-unread results read claim by claim (hits 22 to 26, starting with a log-based transaction manager, read through its grant), all outside as read. 26 read in all, none needs review; 17 results remain unread and are listed. One design constraint added.
 - `docs/ADOPTION.md`: the R5 adoption note with dry-run evidence for Unpopped (4 crates) and PersistAnt (9) at their tagged releases and at current `main`, compared with the order `workspace-publish.py` actually published in (from crates.io's `created_at`) and with a real-registry `readback` of all 13 crates; adoption order and a first-real-use sequence; six open items, the first found by this work (a missing `description` or `license` is not caught before upload).
 - README: a sample workspace (the three manifests), the install time, and what to do with `.releaseant/`, after a second fresh-eyes trial. `tests/readme.rs` now builds the demo workspace from the README's own `toml` blocks, so the sample is the sample that runs (checked by mutation: a wrong dependency version in the README fails the test).
 
@@ -396,7 +401,7 @@ The advisory `portfolio` job in `ci.yml` now calls the shared workflow at coderi
 
 ## 0.0.13
 
-- `docs/PATENT-SWEEP.md` second pass (the PM's condition for the first crates.io publish): one `patents.google.com` query each for ideas 6 to 9 with a positive control, and eight more patents read claim by claim (including the three priority reads from the first pass). 21 read in all, none needs review. A fourth published application, Red Hat's "Tagging non-upstream source code", was checked for a grant (US9639350B2) and the grant was read; two design constraints added.
+- `docs/PATENT-SWEEP.md` second pass (the PM's condition for the first crates.io publish): one `patents.google.com` query each for ideas 6 to 9 with a positive control, and eight more patents read claim by claim (including the three priority reads from the first pass). 21 read in all, none needs review. A fourth published application, Red Hat's "Tagging non-upstream source code", was checked for a grant and the grant was read; two design constraints added.
 
 ## 0.0.12
 

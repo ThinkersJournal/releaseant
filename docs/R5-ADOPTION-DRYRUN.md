@@ -250,3 +250,16 @@ is not edited in this PR). A few facts that still hold from the earlier look, ea
 ### Not done
 
 - No `publish` dry run (it builds all 73 crates); no build of a graph holding fuel `0.32.0` and the new seam crate.
+
+## Metadata census re-run, 2026-12-15 (`plan` only; nothing built, uploaded, tagged or edited)
+
+Tool: `releaseant 0.1.5` release build of `7ce2ed3`. Command per repository: `releaseant plan --repo C:/Projects/<name> --sha <SHA>`, stdout and stderr kept apart. Refs: fuel `origin/main` `0576f568d5a327de3cecd7adc744933086f2d1da`, baracuda `origin/main` `dfeae9a88d8e9d7897722774db9d8f6aaf8628d3`, both fetched the same day.
+
+| | baracuda | fuel |
+|---|---|---|
+| `plan` exit | 0 | 0 |
+| Crates in the plan | 73 (one run, two version streams: `0.116.0` and `0.1.0-alpha.279`) | 41 (all `0.97.0`; was 43 at the 2026-10-30 ref) |
+| ERRORS | 0 | 0 |
+| WARNINGS | 67, every one `rust-version` missing (all 67 lines counted; the only warning kind on stderr) | 1: `fuel-hub` has no README |
+
+Against the 2026-10-30 census: baracuda's `rust-version` warnings are 67 of 73 then and now; its README, `keywords` and `categories` warnings (5 and 4 crates then) are gone. The 2026-10-30 section above records no warning count for fuel, so there is nothing to compare its one warning with. The `--require-metadata` setting was not used, and neither repository's `releaseant.toml` was read. `verify` and `readback` were not re-run. Positive control: the same binary on the same command printed the 67 baracuda warnings and the fuel one, so the warning path works; zero ERRORS is a reading of these two stderr files, not of a build.
