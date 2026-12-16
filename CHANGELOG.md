@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.9 — docs: README trial count corrected to the ten recorded runs
+
+The README said four fresh-eyes trials (4 of 4 passed, all on Windows). `docs/PUBLISH-PLAN.md` holds ten recorded runs (nine Windows, one Linux container); it now has an index of them, and the README states that count. Verified: `cargo test --test readme`.
+
 ## 0.1.8 — docs: consumer-wall plan, Trusted Publishing note, C2-C4 audit, sixth README trial
 
 New `docs/CONSUMER-WALL.md` (plan only: what fuel and baracuda still need to drop their publish loops), `docs/TRUSTED-PUBLISHING.md` (design only), `docs/C2-C4-AUDIT.md` (each of four claims mutated once; each named test failed). The sixth fresh-eyes trial of the packaged README (0.1.5) is recorded in `docs/PUBLISH-PLAN.md`; the README now gives the exit status of `plan --sha main` and both measured build times. Verified: `cargo test --test readme` passes (12 tests), as does the audit's mutation pass; no source file changed.
