@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.8 — docs: consumer-wall plan, Trusted Publishing note, C2-C4 audit, sixth README trial
+
+New `docs/CONSUMER-WALL.md` (plan only: what fuel and baracuda still need to drop their publish loops), `docs/TRUSTED-PUBLISHING.md` (design only), `docs/C2-C4-AUDIT.md` (each of four claims mutated once; each named test failed). The sixth fresh-eyes trial of the packaged README (0.1.5) is recorded in `docs/PUBLISH-PLAN.md`; the README now gives the exit status of `plan --sha main` and both measured build times. Verified: `cargo test --test readme` passes (12 tests), as does the audit's mutation pass; no source file changed.
+
 ## 0.1.7 — docs: census written back, stale trial line fixed, lockfile refreshed
 
 `docs/ADOPTION.md` open item 1 now carries the 2026-12-15 metadata census re-run (fuel, baracuda; `plan` only). `docs/PUBLISH-PLAN.md` no longer says a Linux stranger was never tried. `Cargo.lock` moves six transitive packages to their newest versions (`cc`, `find-msvc-tools`, `indexmap`, `openssl-macros`, `tar`, `zlib-rs`; `syn` 2.0.119 dropped). Verified: fmt, clippy `-D warnings`, `cargo +1.89 check --locked`, and the full `cargo test` all green.

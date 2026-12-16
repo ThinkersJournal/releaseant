@@ -243,7 +243,7 @@ For a lane or the PM running `releaseant` instead of a hand-written loop. Each l
    Unpopped and the single-crate Ants were not re-run, so their 2026-10-29 numbers above stand as of that date only.
 2. **Token handling.** ReleaseAnt does not read or store a token; cargo finds `CARGO_REGISTRY_TOKEN` or
    `credentials.toml`. R4 ran from `credentials.toml` (the vault has no crates.io token, disclosed). Trusted
-   Publishing (`PORTFOLIO-ROADMAP.md` C3) would run it in CI and need the ledger somewhere durable. Not designed.
+   Publishing (`PORTFOLIO-ROADMAP.md` C3) would run it in CI and need the ledger somewhere durable. Design note, nothing built: `docs/TRUSTED-PUBLISHING.md`.
 3. **Name collisions** (fuel's `fuel-core`, `fuel-compression`) are found at upload unless asked for first:
    `plan --check-names` and `publish --check-names` are built and off by default (README).
 4. **A lagging index, a real transient failure and the "new crates" 429 wording** are UNMEASURED against the real

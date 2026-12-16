@@ -36,7 +36,7 @@ ledger: ./.releaseant/ledger.jsonl
 `plan` is the order dependencies must go up in. `publish` packages the commit, builds every packaged
 `.crate` the way a consumer would, and asks crates.io what is already there, but uploads nothing until you
 add `--execute`. It needs network (the crates.io index) and builds every crate, so expect about the time
-`cargo build` takes. A branch name is refused, and says how to get the SHA:
+`cargo build` takes. A branch name is refused (exit 2), and says how to get the SHA:
 
 ```console
 $ releaseant plan --sha main
@@ -193,7 +193,7 @@ Ubuntu: `libssl-dev pkg-config`):
 cargo install releaseant
 ```
 
-Or from a clone or an unpacked package (the build takes one to a few minutes, 59 s on 2 jobs in a trial; `cargo install` puts the binary in
+Or from a clone or an unpacked package (the build takes one to a few minutes, 59 s and 124 s on 2 jobs in two trials; `cargo install` puts the binary in
 `~/.cargo/bin`, which rustup already put on your `PATH`):
 
 ```console
