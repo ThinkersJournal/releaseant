@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7 — docs: census written back, stale trial line fixed, lockfile refreshed
+
+`docs/ADOPTION.md` open item 1 now carries the 2026-12-15 metadata census re-run (fuel, baracuda; `plan` only). `docs/PUBLISH-PLAN.md` no longer says a Linux stranger was never tried. `Cargo.lock` moves six transitive packages to their newest versions (`cc`, `find-msvc-tools`, `indexmap`, `openssl-macros`, `tar`, `zlib-rs`; `syn` 2.0.119 dropped). Verified: fmt, clippy `-D warnings`, `cargo +1.89 check --locked`, and the full `cargo test` all green.
+
 ## 0.1.6 — Docs only: patent records moved out of the public repo; ROADMAP text corrected
 
 - The sweep records and the re-sweep plan (two files under `docs/`) are removed from this repository: the records are private (CireSnave, 2026-12-13). Patent numbers are gone from older entries below, and ROADMAP R6 and `docs/PUBLISH-PLAN.md` now say only that the re-sweeps were done.
