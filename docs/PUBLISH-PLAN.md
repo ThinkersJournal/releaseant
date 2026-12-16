@@ -109,3 +109,15 @@ error, and `examples/make-demo.sh` worked. One agent, not a human; its report is
 script pointed at a file the demo does not have, the README did not say to start in an empty directory, and it did not
 name OpenSSL headers and `pkg-config` (the Linux build compiles `openssl-sys`; a system without them was not tried).
 Those three are fixed. Left: the packaged README has CRLF line endings. Still not tried: macOS, a human.
+
+## Sixth fresh-eyes trial, 2026-12-16 (ROADMAP R7)
+
+A Sonnet subagent, on Windows, with HOME, GIT_CONFIG_GLOBAL, GIT_CONFIG_SYSTEM and CARGO_HOME pointed at empty places and no
+registry token, ran `cargo install releaseant --locked` from crates.io (0.1.5, the newest published then; exit 0, 124 s on 2
+jobs) and followed the shipped README, building the demo workspace by hand. The identity failure (exit 128) and its fix, `plan`,
+the dry-run `publish` and the `plan --sha main` error all matched, exits 0, 0, 2 (the README did not give the 2; it does now).
+Not run: `examples/make-demo.sh`, `cite-update`, `--check-names`, any `--execute`. One agent, not a human; its report is not
+stored here. Friction: the README's build time (59 s) was half the 124 s measured (now names both); the `verified core` line
+came after `verifying app` where the README sample shows it before (the order of those lines is timing; left); git's "master"
+hint (git's own noise, left); `releaseant` must be on PATH, which a custom CARGO_HOME does not do (a normal rustup setup does;
+left). The README's claim of "four" recorded trials is behind the count (not changed here: the count is for the PM to confirm).

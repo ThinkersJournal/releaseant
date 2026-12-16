@@ -1,0 +1,3 @@
+kind: docs: consumer-wall plan, Trusted Publishing note, C2-C4 audit, sixth README trial
+---
+New `docs/CONSUMER-WALL.md` (plan only: what fuel and baracuda still need to drop their publish loops), `docs/TRUSTED-PUBLISHING.md` (design only), `docs/C2-C4-AUDIT.md` (each of four claims mutated once; each named test failed). The sixth fresh-eyes trial of the packaged README (0.1.5) is recorded in `docs/PUBLISH-PLAN.md`; the README now gives the exit status of `plan --sha main` and both measured build times. Verified: `cargo test --test readme` passes (12 tests), as does the audit's mutation pass; no source file changed.
