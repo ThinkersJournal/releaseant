@@ -120,7 +120,7 @@ Not run: `examples/make-demo.sh`, `cite-update`, `--check-names`, any `--execute
 stored here. Friction: the README's build time (59 s) was half the 124 s measured (now names both); the `verified core` line
 came after `verifying app` where the README sample shows it before (the order of those lines is timing; left); git's "master"
 hint (git's own noise, left); `releaseant` must be on PATH, which a custom CARGO_HOME does not do (a normal rustup setup does;
-left). The README's claim of "four" recorded trials is behind the count (not changed here: the count is for the PM to confirm).
+left). The README's count was "four" when this was written; it now says ten (0.1.9), indexed below.
 
 ## Index of the ten fresh-eyes runs (the README's count; each is an AI agent, none a human, no report stored)
 
