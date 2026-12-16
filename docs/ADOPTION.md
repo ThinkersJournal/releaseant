@@ -236,6 +236,11 @@ For a lane or the PM running `releaseant` instead of a hand-written loop. Each l
    WebHostAnt, secretant, mcpant, fireline, webservant, lightbulb) warn on `keywords`, `categories` and
    `rust-version` (httpant also README); `capant` and `configurant` have none. With the flag, AlarmAnt fails
    naming `keywords` and `rust-version` and says what to add.
+   **Re-run 2026-12-15 (`plan` only, `releaseant 0.1.5`; detail and refs in `docs/R5-ADOPTION-DRYRUN.md`, "Metadata
+   census re-run"):** fuel (`origin/main` `0576f56`) plans 41 crates, 0 errors, 1 warning (`fuel-hub` has no README;
+   was 84 warnings over 43 crates on 2026-10-29). baracuda (`origin/main` `dfeae9a`) plans 73 crates, 0 errors, 67
+   warnings, every one `rust-version` missing (was 80: README, keywords and categories warnings are gone). PersistAnt,
+   Unpopped and the single-crate Ants were not re-run, so their 2026-10-29 numbers above stand as of that date only.
 2. **Token handling.** ReleaseAnt does not read or store a token; cargo finds `CARGO_REGISTRY_TOKEN` or
    `credentials.toml`. R4 ran from `credentials.toml` (the vault has no crates.io token, disclosed). Trusted
    Publishing (`PORTFOLIO-ROADMAP.md` C3) would run it in CI and need the ledger somewhere durable. Not designed.

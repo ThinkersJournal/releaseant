@@ -98,7 +98,7 @@ exit 128 "Author identity unknown" (the README only said "if git asks who you ar
 human; the agent's report is not stored here. Friction found and what was done: the identity step had no commands (README now
 names them); the build-time estimate was pessimistic (59 s; README now says one to a few minutes); the demo workspace is
 assembled by hand (fixed 2026-11-21: `examples/make-demo.sh` builds it and ships in the package, ROADMAP R7); git's "master" hint on
-`git init` is git's own noise (left). Still not tried: a Linux or macOS stranger.
+`git init` is git's own noise (left). Not tried at the time: a Linux or macOS stranger (Linux was done 2026-12-04, below; macOS is still not tried).
 
 ## Linux fresh-eyes trial, 2026-12-04 (ROADMAP C9)
 
