@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.12 — CI
+
+The `deny` job runs cargo-deny from the checksummed release binary of CodeRipper's composite action (cargo-deny 0.20.2, SHA-256 checked, no Docker Hub pull, which throttles) instead of the EmbarkStudios Docker image. The job name, the checks and `deny.toml` are unchanged.
+
+— lane: coderipper
+
 ## 0.1.11 — CI: portfolio check re-pinned to coderipper 0.52.4
 
 ci.yml portfolio.yml pin moved to v0.52.4 (2cd65692, the annotated tag peeled; ls-remote read 2026-12-16). Advisory job only; the job log must print `installed: coderipper-0.52.3`.
