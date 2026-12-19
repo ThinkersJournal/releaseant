@@ -1,3 +1,0 @@
-kind: CI timeouts, yank CLI tests, tar 0.4.47
----
-CI: every job in `ci.yml` has `timeout-minutes: 45`. Run 50036280871 (main e6b92a3) failed on `examples (macos-latest)` cancelled after 17m40s with no runner assigned (`runner_id` 0, no steps, no log), so the cause was the runner queue, not this code; the timeout bounds a job that hangs once it starts. Tests: `tests/yank_cli.rs` runs the real binary through the `yank` dry run, `--execute` success and failure, each refusal with its exact stderr line and exit status 2, against a fake `$CARGO` and an empty `CARGO_HOME` (no real yank is possible). Dependency: `tar` 0.4.46 to 0.4.47. A negative control: with the dry-run branch inverted in `src/yank.rs` the new tests fail.
