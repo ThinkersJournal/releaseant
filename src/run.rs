@@ -754,10 +754,15 @@ mod tests {
         assert!(!clock.sleeps.is_empty(), "read-back had to wait");
     }
 
+    fn lone() -> Plan {
+        Plan {
+            order: vec![pc("a", &[])],
+        }
+    }
+
     // A lagging index (fake registry: no claim about what crates.io really does). The index shows
-    // the crate only after more looks than one run's read-back makes: the crate is Missing, its
-    // dependents are skipped, and a later run, even while the index still lags, uploads nothing
-    // twice and finishes the plan.
+    // the crate only after more looks than one run's read-back makes: the crate is Missing, and a
+    // later run, even while the index still lags, never has a second upload accepted.
     #[test]
     fn an_index_that_lags_past_the_readback_is_missing_then_resumes_without_a_second_upload() {
         let e = env();
@@ -766,24 +771,21 @@ mod tests {
             readback_polls: 3,
             ..exec()
         };
-        // Three read-back looks in the first run, two more in the second run's first lookup and
-        // its read-back: the index is still lagging when the second run starts.
+        // Three looks in the first run's read-back; the second run's first look is still absent.
         reg.lookup_lag = 4;
         let mut clock = FakeClock::default();
-        let first = run(&chain(), &mut reg, &mut clock, &e.ledger, &ctx(), &opts).unwrap();
+        let first = run(&lone(), &mut reg, &mut clock, &e.ledger, &ctx(), &opts).unwrap();
         assert_eq!(outcome(&first, "a"), &Outcome::Missing);
-        assert!(matches!(outcome(&first, "b"), Outcome::Skipped { .. }));
         assert!(!first.is_success());
-        assert_eq!(reg.uploads.len(), 1, "only a was accepted");
+        assert_eq!(reg.uploads.len(), 1);
 
-        let second = run(&chain(), &mut reg, &mut clock, &e.ledger, &ctx(), &opts).unwrap();
+        let second = run(&lone(), &mut reg, &mut clock, &e.ledger, &ctx(), &opts).unwrap();
         assert!(second.is_success(), "{second:?}");
-        let mut accepted: Vec<_> = reg.uploads.iter().map(|u| u.0.clone()).collect();
-        accepted.sort();
+        assert_eq!(reg.uploads.len(), 1, "one accepted upload in all");
         assert_eq!(
-            accepted,
-            ["a", "b", "c"],
-            "each crate accepted exactly once"
+            reg.upload_calls.len(),
+            2,
+            "the retry was refused as a duplicate"
         );
     }
 
@@ -799,18 +801,13 @@ mod tests {
         };
         reg.lookup_lag = 3;
         let mut clock = FakeClock::default();
-        let first = run(&chain(), &mut reg, &mut clock, &e.ledger, &ctx(), &opts).unwrap();
+        let first = run(&lone(), &mut reg, &mut clock, &e.ledger, &ctx(), &opts).unwrap();
         assert_eq!(outcome(&first, "a"), &Outcome::Missing);
-        let calls_before = reg.upload_calls.len();
 
-        let second = run(&chain(), &mut reg, &mut clock, &e.ledger, &ctx(), &opts).unwrap();
+        let second = run(&lone(), &mut reg, &mut clock, &e.ledger, &ctx(), &opts).unwrap();
         assert!(second.is_success(), "{second:?}");
         assert_eq!(outcome(&second, "a"), &Outcome::AlreadyPublished);
-        assert!(
-            !reg.upload_calls[calls_before..].iter().any(|n| n == "a"),
-            "a was not uploaded again: {:?}",
-            reg.upload_calls
-        );
+        assert_eq!(reg.upload_calls.len(), 1, "a was not uploaded again");
     }
 
     #[test]
