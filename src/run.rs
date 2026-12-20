@@ -754,6 +754,8 @@ mod tests {
         assert!(!clock.sleeps.is_empty(), "read-back had to wait");
     }
 
+    // One crate on purpose: the fake registry lags each uploaded crate separately, so a chain made
+    // the dependents Missing too (the first draft of these tests failed that way).
     fn lone() -> Plan {
         Plan {
             order: vec![pc("a", &[])],
