@@ -13,7 +13,7 @@ BIN="${RELEASEANT_BIN:-releaseant}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="${REHEARSAL_REPO:-/c/Projects/releaseant-rehearsal}"
 OUT="${REHEARSAL_OUT:-$PWD/c9-3-out}"
-SHA=506fe678f3064a1d392c894540d4b64c119628cc
+SHA=51a0f4c41cce377d09d9edb056fa17144d02f1c6
 CRATE=releaseant-rehearsal-core
 VERSION=0.0.5
 LEDGER="$OUT/ledger.jsonl"
@@ -25,7 +25,7 @@ publish() { "$BIN" publish --repo "$(cygpath -m "$REPO")" --sha "$SHA" "${ONLY[@
 if [ "${C9_EXECUTE:-0}" != 1 ]; then
   cat <<EOF
 DRY RUN (set C9_EXECUTE=1 to run). It would, in order:
- 0. $BIN readback --repo $REPO --sha $SHA                         (index GET; expect $CRATE ABSENT, the two 0.0.4 crates present)
+ 0. $BIN readback --repo $REPO --sha $SHA                         (index GET; expect $CRATE ABSENT; mid and top UNKNOWN: 0.0.4 on the index but yanked)
  1. CARGO=docs/rehearsal/kill-before-uploaded.cmd $BIN publish --repo $REPO --sha $SHA --only $CRATE --execute --allow-not-tip --ledger $LEDGER
     -> ONE real 'cargo publish' of $CRATE $VERSION to crates.io. The wrapper kills that cargo KILL_DELAY_MS (300) after it prints
        'Uploading', so cargo never prints 'Uploaded'; the script then kills the releaseant process tree (taskkill //F //T on the
