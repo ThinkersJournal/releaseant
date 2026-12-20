@@ -27,3 +27,45 @@ fn the_ledger_of_a_real_killed_upload_ends_at_upload_started() {
             .any(|e| matches!(e.event, EventKind::UploadFinished | EventKind::Visible))
     );
 }
+
+/// The ledger of the 2026-12-20 run (docs/R5-LIVE.md section 15 (d)): cargo was killed 300 ms after it
+/// printed `Uploading`, never printing `Uploaded`. The request had landed anyway; the resume classified
+/// the crate `already-published` and the run finished complete.
+#[test]
+fn the_ledger_of_a_kill_before_uploaded_resumes_as_already_published() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("ledger.jsonl");
+    std::fs::write(
+        &path,
+        include_str!("fixtures/ledger_killed_before_uploaded_20261220.jsonl"),
+    )
+    .unwrap();
+    let events = Ledger::open(&path).unwrap().read().unwrap();
+    let core: Vec<_> = events
+        .iter()
+        .filter(|e| e.crate_name.as_deref() == Some("releaseant-rehearsal-core"))
+        .map(|e| (e.run.as_str(), e.event))
+        .collect();
+    let first = core[0].0;
+    let second = core.last().unwrap().0;
+    assert_ne!(first, second, "two runs: the killed one and the resume");
+    // The killed run ends at `upload_started`; nothing of it says the upload finished or was read back.
+    let killed: Vec<_> = core.iter().filter(|(r, _)| *r == first).collect();
+    assert_eq!(killed.last().unwrap().1, EventKind::UploadStarted);
+    assert!(
+        !events
+            .iter()
+            .any(|e| matches!(e.event, EventKind::UploadFinished | EventKind::Visible))
+    );
+    // The resume found the crate on the registry and uploaded nothing.
+    let resumed = events.iter().find(|e| e.event == EventKind::Classified).unwrap();
+    assert_eq!(resumed.detail, "already-published");
+    assert_eq!(resumed.run, second);
+    assert_eq!(events.last().unwrap().event, EventKind::Finished);
+    assert_eq!(events.last().unwrap().detail, "complete");
+    assert_eq!(
+        events.iter().filter(|e| e.event == EventKind::UploadStarted).count(),
+        1,
+        "the crate was not uploaded a second time"
+    );
+}

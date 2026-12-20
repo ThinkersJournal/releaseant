@@ -1054,5 +1054,26 @@ wait; releaseant's own waiting was never needed.
 **(c) A real transient failure: UNMEASURED.** None occurred, and no 429. No new cargo error text, so no new
 classification fixture.
 
+**(d) Kill before cargo prints `Uploaded` (2026-12-20, PM-run): MEASURED once, outcome B.** The PM ran
+`docs/rehearsal/c9-3.sh` at `8fcd984` with releaseant 0.1.14 built from it, cargo 1.100.1, on the throwaway
+`releaseant-rehearsal-core` 0.0.5 only (source commit `51a0f4c41cce377d09d9edb056fa17144d02f1c6`, `--only`). Read from
+the PM's output (`c9-3-all.txt`); the lane ran nothing against the registry.
+
+| time (UTC) | what |
+|---|---|
+| 05:08:40 | `readback`: `core` `ABSENT` (`mid`, `top` `UNKNOWN`: 0.0.4 on the index but yanked) |
+| 05:08:47 | ledger `upload_started` for `core` |
+| 05:08:49 | marker `KILLED-BEFORE-UPLOADED after 0.300s`: cargo had printed `Uploading` and never printed `Uploaded`; the process tree is killed. The ledger ends at `upload_started` (`tests/fixtures/ledger_killed_before_uploaded_20261220.jsonl`) |
+| 05:08:53, 05:09:00, 05:09:26 | `readback`: `core` present every time (`d326472c6b67...`) |
+| 05:09:27 | resume: verification carried over; `core` `classified: already-published`; `finished complete`; exit 0; no second `upload_started` |
+
+What it shows: the request had reached crates.io even though cargo was killed 300 ms after printing `Uploading`, and
+the resume read that and uploaded nothing again. What it does not show: whether the request had finished before the kill
+or a request already sent completed on the server after it (the first read-back was about 4 s after the kill); outcome
+A (`core` `ABSENT` after the kill, so the resume uploads it) was **not observed**: one run, one delay (300 ms), one set.
+`core`'s bytes were not compared on the `already-published` path. The final `readback` exit 1 came from `mid` and `top`
+reading `UNKNOWN` (their yanked 0.0.4), not from `core`. Lagging index and a real transient failure: still UNMEASURED.
+The throwaway crate version was yanked after the run.
+
 **Yank.** All three 0.0.4 versions yanked after the measurement; the sparse index, read 2026-12-07 by the lane, shows
 `yanked: true` for each (and `false` for 0.0.3).
