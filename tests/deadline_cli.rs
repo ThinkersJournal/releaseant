@@ -31,16 +31,49 @@ fn hanger(dir: &Path) -> PathBuf {
     exe
 }
 
+/// A throwaway git repository holding one tiny crate: the test must not depend on the tree it runs in
+/// (a mutation run copies the source tree without `.git`).
+fn fixture_repo(dir: &Path) -> (PathBuf, String) {
+    let repo = dir.join("repo");
+    std::fs::create_dir_all(repo.join("src")).unwrap();
+    std::fs::write(
+        repo.join("Cargo.toml"),
+        "[package]\nname = \"zz-deadline-fixture\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    )
+    .unwrap();
+    std::fs::write(repo.join("src/lib.rs"), "").unwrap();
+    let git = |args: &[&str]| {
+        let out = Command::new("git")
+            .arg("-C")
+            .arg(&repo)
+            .args(["-c", "commit.gpgsign=false", "-c", "core.autocrlf=false"])
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "git {args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8(out.stdout).unwrap()
+    };
+    git(&["init", "-q"]);
+    git(&["add", "-A"]);
+    git(&["commit", "-q", "-m", "fixture"]);
+    let sha = git(&["rev-parse", "HEAD"]).trim().to_owned();
+    assert_eq!(sha.len(), 40, "not a SHA: {sha:?}");
+    (repo, sha)
+}
+
 fn plan(cargo: &Path, limit: &str) -> (Option<i32>, String, Duration) {
-    let head = Command::new("git")
-        .args(["-C", env!("CARGO_MANIFEST_DIR"), "rev-parse", "HEAD"])
-        .output()
-        .unwrap();
-    let sha = String::from_utf8(head.stdout).unwrap();
+    let tmp = tempfile::tempdir().unwrap();
+    let (repo, sha) = fixture_repo(tmp.path());
     let started = Instant::now();
     let out = Command::new(env!("CARGO_BIN_EXE_releaseant"))
-        .args(["plan", "--repo", env!("CARGO_MANIFEST_DIR")])
-        .args(["--sha", sha.trim()])
+        .args(["plan", "--repo"])
+        .arg(&repo)
+        .args(["--sha", &sha])
         .env("CARGO", cargo)
         .env("RELEASEANT_CARGO_TIMEOUT_SECS", limit)
         .stdin(Stdio::null())

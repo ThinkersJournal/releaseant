@@ -41,30 +41,44 @@ fn the_ledger_of_a_kill_before_uploaded_resumes_as_already_published() {
     )
     .unwrap();
     let events = Ledger::open(&path).unwrap().read().unwrap();
+    let first = events
+        .iter()
+        .find(|e| e.event == EventKind::UploadStarted)
+        .unwrap()
+        .run
+        .clone();
     let core: Vec<_> = events
         .iter()
-        .filter(|e| e.crate_name.as_deref() == Some("releaseant-rehearsal-core"))
-        .map(|e| (e.run.as_str(), e.event))
+        .filter(|e| e.crate_name.as_deref() == Some("releaseant-rehearsal-core") && e.run == first)
+        .map(|e| e.event)
         .collect();
-    let first = core[0].0;
-    let second = core.last().unwrap().0;
-    assert_ne!(first, second, "two runs: the killed one and the resume");
     // The killed run ends at `upload_started`; nothing of it says the upload finished or was read back.
-    let killed: Vec<_> = core.iter().filter(|(r, _)| *r == first).collect();
-    assert_eq!(killed.last().unwrap().1, EventKind::UploadStarted);
+    assert_eq!(*core.last().unwrap(), EventKind::UploadStarted);
     assert!(
         !events
             .iter()
             .any(|e| matches!(e.event, EventKind::UploadFinished | EventKind::Visible))
     );
     // The resume found the crate on the registry and uploaded nothing.
-    let resumed = events.iter().find(|e| e.event == EventKind::Classified).unwrap();
+    let resumed = events
+        .iter()
+        .find(|e| e.event == EventKind::Classified)
+        .unwrap();
     assert_eq!(resumed.detail, "already-published");
-    assert_eq!(resumed.run, second);
-    assert_eq!(events.last().unwrap().event, EventKind::Finished);
-    assert_eq!(events.last().unwrap().detail, "complete");
+    assert_ne!(resumed.run, first, "the resume is a second run");
+    let finished = events
+        .iter()
+        .find(|e| e.event == EventKind::Finished)
+        .unwrap();
+    assert_eq!(finished.detail, "complete");
+    assert_eq!(finished.run, resumed.run);
+    // The version was yanked afterwards, and the ledger says so last.
+    assert_eq!(events.last().unwrap().event, EventKind::Yanked);
     assert_eq!(
-        events.iter().filter(|e| e.event == EventKind::UploadStarted).count(),
+        events
+            .iter()
+            .filter(|e| e.event == EventKind::UploadStarted)
+            .count(),
         1,
         "the crate was not uploaded a second time"
     );
