@@ -754,6 +754,65 @@ mod tests {
         assert!(!clock.sleeps.is_empty(), "read-back had to wait");
     }
 
+    // A lagging index (fake registry: no claim about what crates.io really does). The index shows
+    // the crate only after more looks than one run's read-back makes: the crate is Missing, its
+    // dependents are skipped, and a later run, even while the index still lags, uploads nothing
+    // twice and finishes the plan.
+    #[test]
+    fn an_index_that_lags_past_the_readback_is_missing_then_resumes_without_a_second_upload() {
+        let e = env();
+        let mut reg = FakeRegistry::new();
+        let opts = Options {
+            readback_polls: 3,
+            ..exec()
+        };
+        // Three read-back looks in the first run, two more in the second run's first lookup and
+        // its read-back: the index is still lagging when the second run starts.
+        reg.lookup_lag = 4;
+        let mut clock = FakeClock::default();
+        let first = run(&chain(), &mut reg, &mut clock, &e.ledger, &ctx(), &opts).unwrap();
+        assert_eq!(outcome(&first, "a"), &Outcome::Missing);
+        assert!(matches!(outcome(&first, "b"), Outcome::Skipped { .. }));
+        assert!(!first.is_success());
+        assert_eq!(reg.uploads.len(), 1, "only a was accepted");
+
+        let second = run(&chain(), &mut reg, &mut clock, &e.ledger, &ctx(), &opts).unwrap();
+        assert!(second.is_success(), "{second:?}");
+        let mut accepted: Vec<_> = reg.uploads.iter().map(|u| u.0.clone()).collect();
+        accepted.sort();
+        assert_eq!(
+            accepted,
+            ["a", "b", "c"],
+            "each crate accepted exactly once"
+        );
+    }
+
+    // The same, with the index caught up by the time the second run looks: a is classified as
+    // already published by this tool's own earlier upload, and is not uploaded again.
+    #[test]
+    fn a_crate_that_was_missing_is_already_published_once_the_index_catches_up() {
+        let e = env();
+        let mut reg = FakeRegistry::new();
+        let opts = Options {
+            readback_polls: 3,
+            ..exec()
+        };
+        reg.lookup_lag = 3;
+        let mut clock = FakeClock::default();
+        let first = run(&chain(), &mut reg, &mut clock, &e.ledger, &ctx(), &opts).unwrap();
+        assert_eq!(outcome(&first, "a"), &Outcome::Missing);
+        let calls_before = reg.upload_calls.len();
+
+        let second = run(&chain(), &mut reg, &mut clock, &e.ledger, &ctx(), &opts).unwrap();
+        assert!(second.is_success(), "{second:?}");
+        assert_eq!(outcome(&second, "a"), &Outcome::AlreadyPublished);
+        assert!(
+            !reg.upload_calls[calls_before..].iter().any(|n| n == "a"),
+            "a was not uploaded again: {:?}",
+            reg.upload_calls
+        );
+    }
+
     #[test]
     fn crate_that_never_appears_is_missing_and_blocks_dependents() {
         let e = env();
