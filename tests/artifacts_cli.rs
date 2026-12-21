@@ -7,8 +7,9 @@ use std::process::{Command, Output};
 
 use releaseant::artifacts_cmd::check_mixed_flags;
 
-mod common;
-use common::fake_gh;
+#[path = "support/fake_gh.rs"]
+mod fake_gh_support;
+use fake_gh_support::fake_gh;
 
 const HASH: &str = "0000000000000000000000000000000000000000000000000000000000000000";
 

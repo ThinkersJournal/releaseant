@@ -1,5 +1,5 @@
 //! `Mixed`, the artifact steps of a mixed release, driven as the library calls them around the crate
-//! step, against a fake `gh` (`$GH`, see `tests/common`): no network, no crate upload, no real forge.
+//! step, against a fake `gh` (`$GH`, see `tests/support`): no network, no crate upload, no real forge.
 //! One test, because it sets environment variables for the process.
 
 use std::fs;
@@ -12,7 +12,8 @@ use releaseant::pipeline::CrateStepHooks;
 use releaseant::run::RunContext;
 use sha2::{Digest, Sha256};
 
-mod common;
+#[path = "support/fake_gh.rs"]
+mod fake_gh_support;
 
 fn git(dir: &Path, args: &[&str]) -> String {
     let out = Command::new("git")
@@ -65,7 +66,7 @@ fn mixed_stages_before_the_crates_and_publishes_the_draft_last_through_a_fake_fo
     fs::write(art.join("x.msi"), body).unwrap();
     let fake = dir.path().join("fakegh");
     fs::create_dir_all(&fake).unwrap();
-    let gh = common::fake_gh(&fake);
+    let gh = fake_gh_support::fake_gh(&fake);
     // SAFETY: this binary has this one test, so no other thread reads the environment meanwhile.
     unsafe {
         std::env::set_var("GH", &gh);

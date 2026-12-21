@@ -1,4 +1,4 @@
-//! Shared by the artifact tests: a fake `gh` (Python, driven through `$GH`).
+//! A fake `gh` (Python, driven through `$GH`) for the artifact tests.
 
 use std::fs;
 use std::path::Path;
