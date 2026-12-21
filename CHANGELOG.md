@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.15 — C9 item 3 recorded
+
+Docs and tests only. `docs/R5-LIVE.md` section 15 (d) records the PM-run kill before cargo prints `Uploaded` (2026-12-20, `releaseant-rehearsal-core` 0.0.5, throwaway): the request had landed, the resume classified `already-published`, nothing was uploaded twice; the other outcome was not observed. New: `docs/rehearsal/c9-3.sh` (dry run unless `C9_EXECUTE=1`) and the `kill-before-uploaded` wrapper, `docs/C9-RUNBOOK.md` section (a2), the real ledger as `tests/fixtures/ledger_killed_before_uploaded_20261220.jsonl` with a test in `tests/c9_ledger.rs`, and the ROADMAP C9 row text (macOS stranger trial blocked on a person on macOS). Also: two tests of a lagging index against the fake registry (`src/run.rs`); `tests/deadline_cli.rs` builds its own git fixture so it runs in a copy without `.git`; `docs/MUTATION.md` (mutation run results by mutant name for `verify.rs` and `artifacts_cmd.rs`); `docs/DESIGN.md` says `plan --exact` is built (0.1.1).
+
 ## 0.1.14 — CI timeouts, yank CLI tests, tar 0.4.47
 
 CI: every job in `ci.yml` has `timeout-minutes: 45`. Run 50036280871 (main e6b92a3) failed on `examples (macos-latest)` cancelled after 17m40s with no runner assigned (`runner_id` 0, no steps, no log), so the cause was the runner queue, not this code; the timeout bounds a job that hangs once it starts. Tests: `tests/yank_cli.rs` runs the real binary through the `yank` dry run, `--execute` success and failure, each refusal with its exact stderr line and exit status 2, against a fake `$CARGO` and an empty `CARGO_HOME` (no real yank is possible). Dependency: `tar` 0.4.46 to 0.4.47. A negative control: with the dry-run branch inverted in `src/yank.rs` the new tests fail.
