@@ -67,7 +67,7 @@ the layer timestamps may differ: record D, do not compare it to the old one); `l
 6a   $CRANE delete $R:a5-2-2 ; echo exit=$?
      UNKNOWN: Docker Hub may refuse a registry-API manifest delete (405 / UNSUPPORTED / DENIED) or delete by digest, which would also
      remove every tag that names it. Not predicted: record the exact text. If it refuses, delete tags in the Hub UI (CireSnave) or
-     leave them; CireSnave deletes the whole repository at the end (his word, board 709).
+     leave them; the repository is a throwaway and is removed afterwards.
 6b   $CRANE ls $R ; $CRANE digest $R@$D               record what remains. (Do NOT delete by digest `$R@$D` unless the PM wants the
      image gone: it removes all tags of it.)
 
