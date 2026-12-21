@@ -51,6 +51,16 @@ the marker appeared, the tree was killed, and the ledger ended at `upload_starte
 
 On the `already-published` path releaseant does **not** compare checksums: record that `core`'s bytes were not compared.
 
+## (a2) Kill before cargo prints `Uploaded` (PM approval 2026-12-20)
+
+Same kind of throwaway crate, one crate and one version: `releaseant-rehearsal-core` **0.0.5** (owner `ciresnave`),
+source commit `51a0f4c41cce377d09d9edb056fa17144d02f1c6` in the local rehearsal repo (core 0.0.5; `mid` takes core 0.0.4
+or 0.0.5 so the plan is accepted). `docs/rehearsal/c9-3.sh` (a dry run unless `C9_EXECUTE=1`) publishes with
+`--only releaseant-rehearsal-core`; `docs/rehearsal/kill-before-uploaded.py` stands in for `$CARGO`, runs the real cargo
+and kills that one cargo 300 ms after it prints `Uploading`; the script then kills the releaseant tree by its own PID.
+Whether the request reached the registry before the kill is what is measured; both answers are recorded. The PM runs it;
+the lane publishes nothing. The result is `docs/R5-LIVE.md` section 15 (d). Afterwards 0.0.5 of core only is yanked.
+
 ## (b) Lagging index
 
 `index-watch.py` asks the sparse index for each crate about once a second from before the first upload, and prints

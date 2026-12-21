@@ -133,7 +133,7 @@ Rehearsal (R4): a real throwaway set of placeholder crates on crates.io, run onc
 
 ## 10. Decisions on the review items (lane, 2026-10-24; the PM delegated them with "defaults conservative")
 
-1. **`plan --exact`**: kept, opt-in, not built in R2 (needs the `Cargo` trait, R3). The default edge rule (section 0) is implemented and tested on fixtures plus one real `cargo metadata` parse. If the exact mode ever disagrees with the rule, the exact result wins and the disagreement is a finding.
+1. **`plan --exact`**: kept, opt-in; not built in R2 (it needs the `Cargo` trait, R3), built in 0.1.1 (CHANGELOG, `src/exact.rs`, `tests/exact_cli.rs`). The default edge rule (section 0) is implemented and tested on fixtures plus one real `cargo metadata` parse. If the exact mode ever disagrees with the rule, the exact result wins and the disagreement is a finding.
 2. **Yank reasons**: the five-way list in section 7 stands (`security`, `broken-build`, `wrong-contents`, `licence`, `other` with a longer text). It is a field for auditing, not a gate on the mechanism.
 3. **Ledger location**: beside the workspace, `.releaseant/ledger.jsonl`, outside the `git archive` directory. Not committed by default (it holds SHAs and timestamps only; committing it is the user's choice).
 4. **`--max-wait`**: default 1 hour of total waiting per run (`Options::max_wait`). A longer window is a deliberate flag, because a stopped run is resumable and a run that waits forever is not visible. The first-publish pace the fuel wave doc quotes (about 7 hours) needs `--max-wait` raised or several resumed runs; R4 measures the real pace.

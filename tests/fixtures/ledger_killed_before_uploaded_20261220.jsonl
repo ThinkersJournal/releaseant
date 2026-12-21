@@ -1,0 +1,17 @@
+{"ts":"2026-12-20T05:08:45Z","run":"51a0f4c4-1797743324-16636-1","sha":"51a0f4c41cce377d09d9edb056fa17144d02f1c6","crate":"releaseant-rehearsal-mid","version":"0.0.4","event":"exception","detail":"excluded from this run: not selected by --only"}
+{"ts":"2026-12-20T05:08:45Z","run":"51a0f4c4-1797743324-16636-1","sha":"51a0f4c41cce377d09d9edb056fa17144d02f1c6","crate":"releaseant-rehearsal-top","version":"0.0.4","event":"exception","detail":"excluded from this run: not selected by --only"}
+{"ts":"2026-12-20T05:08:47Z","run":"51a0f4c4-1797743324-16636-1","sha":"51a0f4c41cce377d09d9edb056fa17144d02f1c6","crate":"releaseant-rehearsal-core","version":"0.0.5","event":"verified","detail":""}
+{"ts":"2026-12-20T05:08:47Z","run":"51a0f4c4-1797743324-16636-1","sha":"51a0f4c41cce377d09d9edb056fa17144d02f1c6","event":"phase","detail":"package took 0.4s"}
+{"ts":"2026-12-20T05:08:47Z","run":"51a0f4c4-1797743324-16636-1","sha":"51a0f4c41cce377d09d9edb056fa17144d02f1c6","crate":"releaseant-rehearsal-core","version":"0.0.5","event":"phase","detail":"verify (cargo check) took 1.2s (start +0.0s, end +1.3s from the start of verification)"}
+{"ts":"2026-12-20T05:08:47Z","run":"51a0f4c4-1797743324-16636-1","sha":"51a0f4c41cce377d09d9edb056fa17144d02f1c6","event":"phase","detail":"verify all took 1.3s"}
+{"ts":"2026-12-20T05:08:47Z","run":"51a0f4c4-1797743324-16636-1","sha":"51a0f4c41cce377d09d9edb056fa17144d02f1c6","event":"planned","detail":"releaseant-rehearsal-core@0.0.5"}
+{"ts":"2026-12-20T05:08:47Z","run":"51a0f4c4-1797743324-16636-1","sha":"51a0f4c41cce377d09d9edb056fa17144d02f1c6","crate":"releaseant-rehearsal-core","version":"0.0.5","event":"upload_started","detail":""}
+{"ts":"2026-12-20T05:09:29Z","run":"51a0f4c4-1797743368-98804-1","sha":"51a0f4c41cce377d09d9edb056fa17144d02f1c6","crate":"releaseant-rehearsal-mid","version":"0.0.4","event":"exception","detail":"excluded from this run: not selected by --only"}
+{"ts":"2026-12-20T05:09:29Z","run":"51a0f4c4-1797743368-98804-1","sha":"51a0f4c41cce377d09d9edb056fa17144d02f1c6","crate":"releaseant-rehearsal-top","version":"0.0.4","event":"exception","detail":"excluded from this run: not selected by --only"}
+{"ts":"2026-12-20T05:09:29Z","run":"51a0f4c4-1797743368-98804-1","sha":"51a0f4c41cce377d09d9edb056fa17144d02f1c6","event":"phase","detail":"package took 0.2s"}
+{"ts":"2026-12-20T05:09:29Z","run":"51a0f4c4-1797743368-98804-1","sha":"51a0f4c41cce377d09d9edb056fa17144d02f1c6","event":"phase","detail":"verify all took 0.0s"}
+{"ts":"2026-12-20T05:09:29Z","run":"51a0f4c4-1797743368-98804-1","sha":"51a0f4c41cce377d09d9edb056fa17144d02f1c6","crate":"releaseant-rehearsal-core","version":"0.0.5","event":"verified","detail":"carried over, not built again: run 51a0f4c4-1797743324-16636-1 at 2026-12-20T05:08:47Z"}
+{"ts":"2026-12-20T05:09:29Z","run":"51a0f4c4-1797743368-98804-1","sha":"51a0f4c41cce377d09d9edb056fa17144d02f1c6","event":"planned","detail":"releaseant-rehearsal-core@0.0.5"}
+{"ts":"2026-12-20T05:09:29Z","run":"51a0f4c4-1797743368-98804-1","sha":"51a0f4c41cce377d09d9edb056fa17144d02f1c6","crate":"releaseant-rehearsal-core","version":"0.0.5","event":"classified","detail":"already-published"}
+{"ts":"2026-12-20T05:09:29Z","run":"51a0f4c4-1797743368-98804-1","sha":"51a0f4c41cce377d09d9edb056fa17144d02f1c6","event":"finished","detail":"complete"}
+{"ts":"2026-12-20T05:10:11Z","run":"yank","sha":"51a0f4c41cce377d09d9edb056fa17144d02f1c6","crate":"releaseant-rehearsal-core","version":"0.0.5","event":"yanked","detail":"Other: throwaway rehearsal crate, C9 item 3 run finished"}
