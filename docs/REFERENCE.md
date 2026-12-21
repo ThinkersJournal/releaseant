@@ -41,6 +41,13 @@ does not parse stops the command; nothing is skipped silently.
 - The text in `detail` is for people. Its wording can change in any release.
 - A run is refused if the ledger holds a different plan for the same commit, whichever release wrote it.
 
+## Test seams
+
+The tool runs `cargo`, `gh` and `crane` as programs, and reads the public crates index. Each can be pointed at a stand-in, which is how the offline tests exercise a whole release:
+
+- `$CARGO`, `$GH` and `$CRANE` name the program to run instead of `cargo`, `gh` and `crane`.
+- `$RELEASEANT_INDEX_URL` replaces `https://index.crates.io`, and only for `http://127.0.0.1:<port>` or `http://localhost:<port>` (optionally followed by a path). Any other value is ignored and the public index is used. A run that uses the override prints one `note:` line on stderr saying so.
+
 ## Upgrading
 
 Finish or abandon a half-done release with the release that started it, if you can. Do not go back to an older one on

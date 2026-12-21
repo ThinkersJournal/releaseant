@@ -34,23 +34,29 @@ pub fn loopback_index_override(value: &str) -> Option<&str> {
         .then(|| value.trim_end_matches('/'))
 }
 
+/// The index to ask, given the value of `$RELEASEANT_INDEX_URL`: the loopback override when it is
+/// acceptable, else [`INDEX_URL`]. The flag says whether the override was used.
+#[must_use]
+pub fn index_url_for(env_value: Option<&str>) -> (String, bool) {
+    match env_value.and_then(loopback_index_override) {
+        Some(u) => (u.to_owned(), true),
+        None => (INDEX_URL.to_owned(), false),
+    }
+}
+
 /// The index to ask: [`INDEX_URL`], or the loopback override in `$RELEASEANT_INDEX_URL` when it is
 /// set and acceptable. A run under an override says so once on stderr.
 #[must_use]
 pub fn index_url() -> String {
     static SAID: std::sync::Once = std::sync::Once::new();
-    match std::env::var(INDEX_URL_ENV) {
-        Ok(v) => match loopback_index_override(&v) {
-            Some(u) => {
-                SAID.call_once(|| {
-                    eprintln!("note: crates index lookups go to {u} ({INDEX_URL_ENV} is set)");
-                });
-                u.to_owned()
-            }
-            None => INDEX_URL.to_owned(),
-        },
-        Err(_) => INDEX_URL.to_owned(),
+    let var = std::env::var(INDEX_URL_ENV).ok();
+    let (url, overridden) = index_url_for(var.as_deref());
+    if overridden {
+        SAID.call_once(|| {
+            eprintln!("note: crates index lookups go to {url} ({INDEX_URL_ENV} is set)");
+        });
     }
+    url
 }
 
 /// The index path for a crate name: `1/a`, `2/ab`, `3/a/abc`, `ab/cd/abcd...`.
@@ -452,6 +458,27 @@ mod tests {
         assert_eq!(
             loopback_index_override("http://127.0.0.1:8080/"),
             Some("http://127.0.0.1:8080")
+        );
+    }
+
+    #[test]
+    fn the_index_is_the_public_one_unless_a_loopback_override_is_given() {
+        assert_eq!(index_url_for(None), (INDEX_URL.to_owned(), false));
+        assert_eq!(
+            index_url_for(Some("https://example.com")),
+            (INDEX_URL.to_owned(), false)
+        );
+        assert_eq!(
+            index_url_for(Some("http://127.0.0.1.evil.com")),
+            (INDEX_URL.to_owned(), false)
+        );
+        assert_eq!(
+            index_url_for(Some("http://127.0.0.1@evil.com/")),
+            (INDEX_URL.to_owned(), false)
+        );
+        assert_eq!(
+            index_url_for(Some("http://127.0.0.1:9/")),
+            ("http://127.0.0.1:9".to_owned(), true)
         );
     }
 
