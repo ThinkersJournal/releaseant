@@ -14,7 +14,7 @@ use clap::{Parser, Subcommand};
 use crate::cargo::Cargo;
 use crate::ci::{CiVerdict, GhProbe, choose_checks, slug_of, wait_checks, wait_green};
 use crate::clock::{SystemClock, now_unix};
-use crate::crates_io::{CratesIo, INDEX_URL, Index};
+use crate::crates_io::{CratesIo, Index, index_url};
 use crate::externals::missing_externals;
 use crate::ledger::{Event, EventKind, Ledger, LedgerLock};
 use crate::names::{CratesIoOwners, check_names, describe as describe_name};
@@ -328,7 +328,7 @@ impl std::error::Error for ExitWith {}
 fn refused_rust_version(
     prepared: &crate::pipeline::Prepared,
 ) -> Result<Option<ExitWith>, Box<dyn std::error::Error>> {
-    let mut idx = IndexRegistry(Index::new(INDEX_URL));
+    let mut idx = IndexRegistry(Index::new(&index_url()));
     let found = crate::msrv::check_rust_versions(&prepared.meta, &prepared.plan, &mut idx)?;
     let errors = found
         .iter()
@@ -377,7 +377,7 @@ fn refused_names(
         .iter()
         .map(|c| (c.name.clone(), c.version.clone()))
         .collect();
-    let mut idx = IndexRegistry(Index::new(INDEX_URL));
+    let mut idx = IndexRegistry(Index::new(&index_url()));
     let found = check_names(
         &mut idx,
         &mut CratesIoOwners::new(crate::names::BASE),
@@ -581,7 +581,7 @@ fn real_main(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
                 eprintln!("exact: the packaged manifests give the same edges");
             }
             if registry {
-                let mut idx = IndexRegistry(Index::new(INDEX_URL));
+                let mut idx = IndexRegistry(Index::new(&index_url()));
                 let states = readback(&prepared, &mut idx);
                 for (c, (_, state)) in prepared.plan.order.iter().zip(&states) {
                     println!("{} {} ({})", c.name, c.version, describe_state(state));
@@ -609,7 +609,7 @@ fn real_main(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
                     .or(names_refused)
                     .map_or(Ok(differences.is_empty()), |e| Err(e.into()));
             }
-            let mut idx = IndexRegistry(Index::new(INDEX_URL));
+            let mut idx = IndexRegistry(Index::new(&index_url()));
             let missing = missing_externals(&prepared.meta, &prepared.plan, &mut idx)?;
             for m in &missing {
                 println!("MISSING EXTERNAL: {m}");
@@ -857,7 +857,7 @@ fn real_main(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
             let summary = if retries == 0 {
                 attempt()?
             } else {
-                let mut idx = IndexRegistry(Index::new(INDEX_URL));
+                let mut idx = IndexRegistry(Index::new(&index_url()));
                 let done = until_visible(
                     RetryPolicy {
                         attempts: retries.saturating_add(1),
@@ -1008,7 +1008,7 @@ fn real_main(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
             let prepared = prepare(&cargo, &s.repo, &s.sha, &work);
             let _ = std::fs::remove_dir_all(&work);
             let prepared = prepared?;
-            let mut idx = IndexRegistry(Index::new(INDEX_URL));
+            let mut idx = IndexRegistry(Index::new(&index_url()));
             let mut ok = true;
             for (n, l) in readback(&prepared, &mut idx) {
                 let word = match l {
