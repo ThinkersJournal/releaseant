@@ -1,6 +1,6 @@
 # A5 rehearsal 2 (prep, lane releaseant, 2026-12-20). PM runs; the lane pushes nothing.
 
-Target R = thinkersjournal/releaseant-a5-test (PRIVATE, created by CireSnave in the Hub UI; the PM says when it exists).
+Target R = thinkersjournal/releaseant-a5-test (PRIVATE, created in the Hub UI before the run).
 NEVER touch thinkersjournal/synapse. No token needed: crane uses the Docker Desktop credential store.
 Shell: Git Bash. Record for every step: command, exit status, stdout, stderr, verbatim. On anything unexpected: paste, stop, no retry loop.
 
@@ -9,9 +9,9 @@ Shell: Git Bash. Record for every step: command, exit status, stdout, stderr, ve
     export W=C:/Projects/releaseant-scratch/a5-2 ; mkdir -p $W && cd $W
     export LOCAL=127.0.0.1:5056
 
-## Gate 0 (before any push): is the repo the one CireSnave made, and private?
+## Gate 0 (before any push): is the repo the intended one, and private?
 G0a  curl -s -o /dev/null -w "%{http_code}\n" https://hub.docker.com/v2/repositories/$R/
-     expect 404 (anonymous cannot see a private repo). 200 = it is PUBLIC: STOP, tell CireSnave.
+     expect 404 (anonymous cannot see a private repo). 200 = it is PUBLIC: STOP and say so.
 G0b  $CRANE ls $R ; echo "exit=$?"
      expect (empty new repo): exit 1 or empty output; the 2026-11-09 shape for an absent name was HTTP 404 then
      `MANIFEST_UNKNOWN`/`NAME_UNKNOWN`-class text. Record exactly. (An existing repo with no tags and an absent repo may read the same;
@@ -66,7 +66,7 @@ the layer timestamps may differ: record D, do not compare it to the old one); `l
 ## Step 6: removal of the test tags (is it allowed at all?)
 6a   $CRANE delete $R:a5-2-2 ; echo exit=$?
      UNKNOWN: Docker Hub may refuse a registry-API manifest delete (405 / UNSUPPORTED / DENIED) or delete by digest, which would also
-     remove every tag that names it. Not predicted: record the exact text. If it refuses, delete tags in the Hub UI (CireSnave) or
+     remove every tag that names it. Not predicted: record the exact text. If it refuses, delete tags in the Hub UI or
      leave them; the repository is a throwaway and is removed afterwards.
 6b   $CRANE ls $R ; $CRANE digest $R@$D               record what remains. (Do NOT delete by digest `$R@$D` unless the PM wants the
      image gone: it removes all tags of it.)
