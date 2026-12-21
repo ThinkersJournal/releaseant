@@ -431,14 +431,7 @@ mod tests {
 
     #[test]
     fn only_a_loopback_host_and_port_overrides_the_index() {
-        for ok in [
-            "http://127.0.0.1:8080",
-            "http://127.0.0.1:8080/",
-            "http://localhost:1/sub",
-        ] {
-            assert!(loopback_index_override(ok).is_some(), "{ok}");
-        }
-        for bad in [
+        let accepted_wrongly: Vec<&str> = [
             "https://example.com",
             "http://example.com:80",
             "http://127.0.0.1.evil.com",
@@ -452,9 +445,26 @@ mod tests {
             "https://127.0.0.1:80",
             "127.0.0.1:80",
             "",
-        ] {
-            assert_eq!(loopback_index_override(bad), None, "{bad}");
-        }
+        ]
+        .into_iter()
+        .filter(|v| loopback_index_override(v).is_some())
+        .collect();
+        assert!(
+            accepted_wrongly.is_empty(),
+            "accepted, and must be ignored: {accepted_wrongly:?}"
+        );
+        let refused_wrongly: Vec<&str> = [
+            "http://127.0.0.1:8080",
+            "http://127.0.0.1:8080/",
+            "http://localhost:1/sub",
+        ]
+        .into_iter()
+        .filter(|v| loopback_index_override(v).is_none())
+        .collect();
+        assert!(
+            refused_wrongly.is_empty(),
+            "ignored, and must be accepted: {refused_wrongly:?}"
+        );
         assert_eq!(
             loopback_index_override("http://127.0.0.1:8080/"),
             Some("http://127.0.0.1:8080")
