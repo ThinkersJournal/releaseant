@@ -56,7 +56,7 @@ fn world(crates: &[(&str, Option<&str>, &[&str])], artifacts: Option<&str>) -> W
     for d in [&repo, &origin, &fake, &art] {
         fs::create_dir_all(d).unwrap();
     }
-    git(&origin, &["init", "-q", "--bare"]);
+    git(&origin, &["init", "-q", "--bare", "-b", "main"]);
     git(&repo, &["init", "-q", "-b", "main"]);
     git(&repo, &["config", "user.name", "t"]);
     git(&repo, &["config", "user.email", "t@example.invalid"]);
