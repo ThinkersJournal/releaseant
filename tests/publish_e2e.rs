@@ -463,3 +463,26 @@ fn a_tag_that_cannot_be_pushed_is_a_failure_that_says_the_crates_are_published()
         );
     }
 }
+
+#[test]
+fn plan_checks_refuse_with_the_documented_exit_codes() {
+    let w = world(
+        &[
+            ("zze2e-a", Some("1.70"), &["zze2e-b"]),
+            ("zze2e-b", Some("1.80"), &[]),
+        ],
+        None,
+    );
+    let plain = releaseant(&w, &["plan"]);
+    assert_eq!(plain.status.code(), Some(0), "{}", text(&plain));
+
+    let rv = releaseant(&w, &["plan", "--check-rust-version"]);
+    let t = text(&rv);
+    assert_eq!(rv.status.code(), Some(4), "{t}");
+    assert!(t.contains("1 dependency need(s) a newer Rust"), "{t}");
+
+    let names = releaseant(&w, &["plan", "--check-names"]);
+    let t = text(&names);
+    assert_eq!(names.status.code(), Some(2), "{t}");
+    assert!(t.contains("say whose crates are ours"), "{t}");
+}
