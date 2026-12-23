@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.16 — Tests and a test seam
+
+New: `$RELEASEANT_INDEX_URL` points the crates index lookups at `http://127.0.0.1:<port>` or `http://localhost:<port>` (any other value is ignored; a run under it prints one `note:` line on stderr); `docs/REFERENCE.md` lists it with `$CARGO`, `$GH` and `$CRANE`. Tests: a whole `publish` through the real binary with a fake `cargo`, a loopback index, a bare `origin` and a fake `gh` (`tests/publish_e2e.rs`, `tests/support/`), the artifact steps of a mixed release against a fake `gh` (`tests/mixed_fake_gh.rs`), an executed `--artifacts-only` release (`tests/artifacts_cli.rs`), and unit tests of the name, Rust-version and read-back checks in `src/cli.rs`. `docs/MUTATION.md` records the mutation runs of `verify.rs`, `cli.rs` and `artifacts_cmd.rs` by mutant name. `docs/A5-REHEARSAL-2-PREP.md`: the commands and expected outputs for the next Docker Hub rehearsal.
+
 ## 0.1.15 — C9 item 3 recorded
 
 Docs and tests only. `docs/R5-LIVE.md` section 15 (d) records the PM-run kill before cargo prints `Uploaded` (2026-12-20, `releaseant-rehearsal-core` 0.0.5, throwaway): the request had landed, the resume classified `already-published`, nothing was uploaded twice; the other outcome was not observed. New: `docs/rehearsal/c9-3.sh` (dry run unless `C9_EXECUTE=1`) and the `kill-before-uploaded` wrapper, `docs/C9-RUNBOOK.md` section (a2), the real ledger as `tests/fixtures/ledger_killed_before_uploaded_20261220.jsonl` with a test in `tests/c9_ledger.rs`, and the ROADMAP C9 row text (macOS stranger trial blocked on a person on macOS). Also: two tests of a lagging index against the fake registry (`src/run.rs`); `tests/deadline_cli.rs` builds its own git fixture so it runs in a copy without `.git`; `docs/MUTATION.md` (mutation run results by mutant name for `verify.rs` and `artifacts_cmd.rs`); `docs/DESIGN.md` says `plan --exact` is built (0.1.1).

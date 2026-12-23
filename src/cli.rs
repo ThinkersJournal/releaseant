@@ -14,7 +14,7 @@ use clap::{Parser, Subcommand};
 use crate::cargo::Cargo;
 use crate::ci::{CiVerdict, GhProbe, choose_checks, slug_of, wait_checks, wait_green};
 use crate::clock::{SystemClock, now_unix};
-use crate::crates_io::{CratesIo, INDEX_URL, Index};
+use crate::crates_io::{CratesIo, Index, index_url};
 use crate::externals::missing_externals;
 use crate::ledger::{Event, EventKind, Ledger, LedgerLock};
 use crate::names::{CratesIoOwners, check_names, describe as describe_name};
@@ -328,8 +328,15 @@ impl std::error::Error for ExitWith {}
 fn refused_rust_version(
     prepared: &crate::pipeline::Prepared,
 ) -> Result<Option<ExitWith>, Box<dyn std::error::Error>> {
-    let mut idx = IndexRegistry(Index::new(INDEX_URL));
-    let found = crate::msrv::check_rust_versions(&prepared.meta, &prepared.plan, &mut idx)?;
+    refused_rust_version_with(prepared, &mut IndexRegistry(Index::new(&index_url())))
+}
+
+/// [`refused_rust_version`] against any registry.
+fn refused_rust_version_with(
+    prepared: &crate::pipeline::Prepared,
+    idx: &mut dyn Registry,
+) -> Result<Option<ExitWith>, Box<dyn std::error::Error>> {
+    let found = crate::msrv::check_rust_versions(&prepared.meta, &prepared.plan, idx)?;
     let errors = found
         .iter()
         .filter(|f| f.severity == crate::msrv::Severity::Error)
@@ -356,6 +363,21 @@ fn refused_names(
     prepared: &crate::pipeline::Prepared,
     owner: &[String],
 ) -> Result<Option<ExitWith>, ExitWith> {
+    refused_names_with(
+        prepared,
+        owner,
+        &mut IndexRegistry(Index::new(&index_url())),
+        &mut CratesIoOwners::new(crate::names::BASE),
+    )
+}
+
+/// [`refused_names`] against any registry and owner source.
+fn refused_names_with(
+    prepared: &crate::pipeline::Prepared,
+    owner: &[String],
+    idx: &mut dyn Registry,
+    owners: &mut dyn crate::names::OwnerSource,
+) -> Result<Option<ExitWith>, ExitWith> {
     let ours: BTreeSet<String> = prepared
         .config
         .names
@@ -377,13 +399,7 @@ fn refused_names(
         .iter()
         .map(|c| (c.name.clone(), c.version.clone()))
         .collect();
-    let mut idx = IndexRegistry(Index::new(INDEX_URL));
-    let found = check_names(
-        &mut idx,
-        &mut CratesIoOwners::new(crate::names::BASE),
-        &crates,
-        &ours,
-    );
+    let found = check_names(idx, owners, &crates, &ours);
     let mut bad = 0;
     for (name, state) in &found {
         println!("{}", describe_name(name, state));
@@ -581,7 +597,7 @@ fn real_main(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
                 eprintln!("exact: the packaged manifests give the same edges");
             }
             if registry {
-                let mut idx = IndexRegistry(Index::new(INDEX_URL));
+                let mut idx = IndexRegistry(Index::new(&index_url()));
                 let states = readback(&prepared, &mut idx);
                 for (c, (_, state)) in prepared.plan.order.iter().zip(&states) {
                     println!("{} {} ({})", c.name, c.version, describe_state(state));
@@ -609,7 +625,7 @@ fn real_main(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
                     .or(names_refused)
                     .map_or(Ok(differences.is_empty()), |e| Err(e.into()));
             }
-            let mut idx = IndexRegistry(Index::new(INDEX_URL));
+            let mut idx = IndexRegistry(Index::new(&index_url()));
             let missing = missing_externals(&prepared.meta, &prepared.plan, &mut idx)?;
             for m in &missing {
                 println!("MISSING EXTERNAL: {m}");
@@ -857,7 +873,7 @@ fn real_main(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
             let summary = if retries == 0 {
                 attempt()?
             } else {
-                let mut idx = IndexRegistry(Index::new(INDEX_URL));
+                let mut idx = IndexRegistry(Index::new(&index_url()));
                 let done = until_visible(
                     RetryPolicy {
                         attempts: retries.saturating_add(1),
@@ -1008,7 +1024,7 @@ fn real_main(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
             let prepared = prepare(&cargo, &s.repo, &s.sha, &work);
             let _ = std::fs::remove_dir_all(&work);
             let prepared = prepared?;
-            let mut idx = IndexRegistry(Index::new(INDEX_URL));
+            let mut idx = IndexRegistry(Index::new(&index_url()));
             let mut ok = true;
             for (n, l) in readback(&prepared, &mut idx) {
                 let word = match l {
@@ -1293,5 +1309,214 @@ mod tests {
         let distinct: BTreeSet<&PathBuf> = all.iter().collect();
         assert_eq!(all.len(), threads * each);
         assert_eq!(distinct.len(), all.len(), "scratch directories repeat");
+    }
+
+    use crate::names::{Owner, OwnerSource};
+    use crate::registry::fake::FakeRegistry;
+
+    fn git(dir: &Path, args: &[&str]) -> String {
+        let out = std::process::Command::new("git")
+            .arg("-C")
+            .arg(dir)
+            .args(["-c", "commit.gpgsign=false", "-c", "core.autocrlf=false"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "git {args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8(out.stdout).unwrap().trim().to_owned()
+    }
+
+    /// A committed workspace: `(name, rust-version, path dependencies)` per member. Returns the
+    /// guard and the prepared plan of its only commit.
+    fn prepared(
+        members: &[(&str, Option<&str>, &[&str])],
+    ) -> (tempfile::TempDir, crate::pipeline::Prepared) {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().join("repo");
+        std::fs::create_dir_all(&repo).unwrap();
+        git(&repo, &["init", "-q", "-b", "main"]);
+        git(&repo, &["config", "user.name", "t"]);
+        git(&repo, &["config", "user.email", "t@example.invalid"]);
+        let list: Vec<String> = members.iter().map(|m| format!("\"{}\"", m.0)).collect();
+        std::fs::write(
+            repo.join("Cargo.toml"),
+            format!(
+                "[workspace]\nresolver = \"2\"\nmembers = [{}]\n",
+                list.join(", ")
+            ),
+        )
+        .unwrap();
+        for (name, rv, deps) in members {
+            let d = repo.join(name);
+            std::fs::create_dir_all(d.join("src")).unwrap();
+            let rv = rv
+                .map(|v| format!("rust-version = \"{v}\"\n"))
+                .unwrap_or_default();
+            let dep_lines: String = deps
+                .iter()
+                .map(|x| format!("{x} = {{ path = \"../{x}\", version = \"0.1.0\" }}\n"))
+                .collect();
+            std::fs::write(
+                d.join("Cargo.toml"),
+                format!(
+                    "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2021\"\ndescription = \"fixture\"\nlicense = \"MIT\"\n{rv}\n[dependencies]\n{dep_lines}"
+                ),
+            )
+            .unwrap();
+            std::fs::write(d.join("src/lib.rs"), "pub fn f() {}\n").unwrap();
+        }
+        git(&repo, &["add", "-A"]);
+        git(&repo, &["commit", "-q", "-m", "fixture"]);
+        let sha = git(&repo, &["rev-parse", "HEAD"]);
+        let p = crate::pipeline::prepare(&Cargo::from_env(), &repo, &sha, &dir.path().join("work"))
+            .unwrap();
+        (dir, p)
+    }
+
+    fn refusal(r: Result<Option<ExitWith>, impl std::fmt::Debug>) -> Option<(u8, String)> {
+        r.unwrap().map(|e| (e.0, e.1))
+    }
+
+    #[test]
+    fn a_dependency_that_needs_a_newer_rust_is_refused_with_exit_4_and_its_count() {
+        let (_g, p) = prepared(&[("zza", Some("1.70"), &["zzb"]), ("zzb", Some("1.80"), &[])]);
+        let (code, text) =
+            refusal(refused_rust_version_with(&p, &mut FakeRegistry::new())).unwrap();
+        assert_eq!(code, 4);
+        assert!(text.contains("1 dependency need(s)"), "{text}");
+
+        let (_g, p) = prepared(&[
+            ("zza", Some("1.70"), &["zzb", "zzc"]),
+            ("zzb", Some("1.80"), &[]),
+            ("zzc", Some("1.90"), &[]),
+        ]);
+        let (_, text) = refusal(refused_rust_version_with(&p, &mut FakeRegistry::new())).unwrap();
+        assert!(text.contains("2 dependency need(s)"), "{text}");
+    }
+
+    #[test]
+    fn dependencies_that_fit_the_declared_rust_are_not_refused() {
+        let (_g, p) = prepared(&[("zza", Some("1.80"), &["zzb"]), ("zzb", Some("1.70"), &[])]);
+        assert_eq!(
+            refusal(refused_rust_version_with(&p, &mut FakeRegistry::new())),
+            None
+        );
+    }
+
+    /// Owners by crate name.
+    struct Owners(std::collections::BTreeMap<String, Vec<Owner>>);
+
+    impl OwnerSource for Owners {
+        fn owners(&mut self, name: &str) -> Result<Vec<Owner>, String> {
+            Ok(self.0.get(name).cloned().unwrap_or_default())
+        }
+    }
+
+    fn user(login: &str) -> Owner {
+        Owner {
+            kind: "user".into(),
+            login: login.into(),
+        }
+    }
+
+    /// A registry in which each named crate exists, at a version the plan does not publish.
+    fn taken(names: &[&str]) -> (FakeRegistry, Owners) {
+        let mut reg = FakeRegistry::new();
+        let mut owners = std::collections::BTreeMap::new();
+        for n in names {
+            reg = reg.with_published(n, "9.9.9");
+            owners.insert((*n).to_owned(), vec![user("someone-else")]);
+        }
+        (reg, Owners(owners))
+    }
+
+    #[test]
+    fn taken_names_are_refused_with_exit_4_and_how_many() {
+        let (_g, p) = prepared(&[("zza", None, &[]), ("zzb", None, &[])]);
+        let me = ["me".to_owned()];
+
+        let (mut reg, mut own) = taken(&["zza", "zzb"]);
+        let (code, text) = refusal(refused_names_with(&p, &me, &mut reg, &mut own)).unwrap();
+        assert_eq!(code, 4);
+        assert!(text.contains("2 crate name(s)"), "{text}");
+
+        let (mut reg, mut own) = taken(&["zza"]);
+        let (_, text) = refusal(refused_names_with(&p, &me, &mut reg, &mut own)).unwrap();
+        assert!(text.contains("1 crate name(s)"), "{text}");
+
+        let (mut reg, mut own) = taken(&[]);
+        assert_eq!(
+            refusal(refused_names_with(&p, &me, &mut reg, &mut own)),
+            None
+        );
+    }
+
+    #[test]
+    fn a_name_whose_owner_is_ours_is_not_refused_and_nobody_to_compare_with_is_exit_2() {
+        let (_g, p) = prepared(&[("zza", None, &[])]);
+        let (mut reg, mut own) = taken(&["zza"]);
+        own.0.insert("zza".into(), vec![user("Me")]);
+        assert_eq!(
+            refusal(refused_names_with(
+                &p,
+                &["me".to_owned()],
+                &mut reg,
+                &mut own
+            )),
+            None
+        );
+        let e = refused_names_with(&p, &[], &mut reg, &mut own).unwrap_err();
+        assert_eq!(e.0, 2);
+    }
+
+    #[test]
+    fn unless_dry_gives_the_text_only_for_a_real_run() {
+        assert_eq!(unless_dry(true, "PUBLISHED but "), "PUBLISHED but ");
+        assert_eq!(unless_dry(false, "PUBLISHED but "), "");
+    }
+
+    /// Answers every request with `body` as the index file, until the test process ends.
+    fn serve_index(body: &'static str) -> String {
+        use std::io::{Read, Write};
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = l.local_addr().unwrap().port();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let mut buf = [0u8; 2048];
+                let _ = s.read(&mut buf);
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        format!("http://127.0.0.1:{port}")
+    }
+
+    #[test]
+    fn the_readback_registry_reports_the_versions_the_index_lists() {
+        let base = serve_index(
+            "{\"name\":\"zzidx\",\"vers\":\"0.1.0\",\"cksum\":\"aa\",\"yanked\":false,\"rust_version\":\"1.70\"}\n\
+             {\"name\":\"zzidx\",\"vers\":\"0.2.0\",\"cksum\":\"bb\",\"yanked\":true}\n",
+        );
+        let mut idx = IndexRegistry(Index::new(&base));
+        let v = idx.versions("zzidx").unwrap();
+        assert_eq!(
+            v,
+            vec![
+                (semver::Version::new(0, 1, 0), false),
+                (semver::Version::new(0, 2, 0), true)
+            ]
+        );
+        let infos = idx.version_infos("zzidx").unwrap();
+        assert_eq!(infos.len(), 2);
+        assert_eq!(infos[0].rust_version.as_deref(), Some("1.70"));
+        assert!(infos[1].yanked);
     }
 }

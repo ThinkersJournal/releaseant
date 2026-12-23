@@ -17,6 +17,48 @@ use crate::registry::{Lookup, Registry, Upload, VersionInfo};
 /// The public sparse index.
 pub const INDEX_URL: &str = "https://index.crates.io";
 
+/// The environment variable that points index lookups at a loopback stub, for tests of a whole run
+/// without the network. Only a loopback `host:port` is accepted; anything else is ignored.
+pub const INDEX_URL_ENV: &str = "RELEASEANT_INDEX_URL";
+
+/// `value` when it is `http://127.0.0.1:<port>` or `http://localhost:<port>`, optionally followed by
+/// a path; otherwise `None`. The authority must be exactly host and digits, so a userinfo part
+/// (`http://127.0.0.1@evil.example/`) or a longer host (`http://127.0.0.1.evil.example`) is refused.
+#[must_use]
+pub fn loopback_index_override(value: &str) -> Option<&str> {
+    let rest = value.strip_prefix("http://")?;
+    let authority = rest.split(['/', '?', '#']).next()?;
+    let (host, port) = authority.split_once(':')?;
+    let loopback = host == "127.0.0.1" || host == "localhost";
+    (loopback && !port.is_empty() && port.bytes().all(|b| b.is_ascii_digit()))
+        .then(|| value.trim_end_matches('/'))
+}
+
+/// The index to ask, given the value of `$RELEASEANT_INDEX_URL`: the loopback override when it is
+/// acceptable, else [`INDEX_URL`]. The flag says whether the override was used.
+#[must_use]
+pub fn index_url_for(env_value: Option<&str>) -> (String, bool) {
+    match env_value.and_then(loopback_index_override) {
+        Some(u) => (u.to_owned(), true),
+        None => (INDEX_URL.to_owned(), false),
+    }
+}
+
+/// The index to ask: [`INDEX_URL`], or the loopback override in `$RELEASEANT_INDEX_URL` when it is
+/// set and acceptable. A run under an override says so once on stderr.
+#[must_use]
+pub fn index_url() -> String {
+    static SAID: std::sync::Once = std::sync::Once::new();
+    let var = std::env::var(INDEX_URL_ENV).ok();
+    let (url, overridden) = index_url_for(var.as_deref());
+    if overridden {
+        SAID.call_once(|| {
+            eprintln!("note: crates index lookups go to {url} ({INDEX_URL_ENV} is set)");
+        });
+    }
+    url
+}
+
 /// The index path for a crate name: `1/a`, `2/ab`, `3/a/abc`, `ab/cd/abcd...`.
 #[must_use]
 pub fn index_path(name: &str) -> String {
@@ -274,7 +316,7 @@ impl CratesIo {
     #[must_use]
     pub fn new(cargo: Cargo, dir: PathBuf, target_dir: PathBuf) -> Self {
         Self {
-            index: Index::new(INDEX_URL),
+            index: Index::new(&index_url()),
             cargo,
             dir,
             target_dir,
@@ -385,6 +427,69 @@ mod tests {
         assert!(matches!(no_output(&killed), Upload::Unknown(_)));
         let missing = std::io::Error::new(std::io::ErrorKind::NotFound, "no cargo");
         assert!(matches!(no_output(&missing), Upload::Transient(_)));
+    }
+
+    #[test]
+    fn only_a_loopback_host_and_port_overrides_the_index() {
+        let accepted_wrongly: Vec<&str> = [
+            "https://example.com",
+            "http://example.com:80",
+            "http://127.0.0.1.evil.com",
+            "http://127.0.0.1.evil.com:80",
+            "http://127.0.0.1@evil.com/",
+            "http://127.0.0.1:80@evil.com/",
+            "http://localhost.evil.com:80",
+            "http://127.0.0.1",
+            "http://127.0.0.1:",
+            "http://127.0.0.1:80x",
+            "https://127.0.0.1:80",
+            "127.0.0.1:80",
+            "",
+        ]
+        .into_iter()
+        .filter(|v| loopback_index_override(v).is_some())
+        .collect();
+        assert!(
+            accepted_wrongly.is_empty(),
+            "accepted, and must be ignored: {accepted_wrongly:?}"
+        );
+        let refused_wrongly: Vec<&str> = [
+            "http://127.0.0.1:8080",
+            "http://127.0.0.1:8080/",
+            "http://localhost:1/sub",
+        ]
+        .into_iter()
+        .filter(|v| loopback_index_override(v).is_none())
+        .collect();
+        assert!(
+            refused_wrongly.is_empty(),
+            "ignored, and must be accepted: {refused_wrongly:?}"
+        );
+        assert_eq!(
+            loopback_index_override("http://127.0.0.1:8080/"),
+            Some("http://127.0.0.1:8080")
+        );
+    }
+
+    #[test]
+    fn the_index_is_the_public_one_unless_a_loopback_override_is_given() {
+        assert_eq!(index_url_for(None), (INDEX_URL.to_owned(), false));
+        assert_eq!(
+            index_url_for(Some("https://example.com")),
+            (INDEX_URL.to_owned(), false)
+        );
+        assert_eq!(
+            index_url_for(Some("http://127.0.0.1.evil.com")),
+            (INDEX_URL.to_owned(), false)
+        );
+        assert_eq!(
+            index_url_for(Some("http://127.0.0.1@evil.com/")),
+            (INDEX_URL.to_owned(), false)
+        );
+        assert_eq!(
+            index_url_for(Some("http://127.0.0.1:9/")),
+            ("http://127.0.0.1:9".to_owned(), true)
+        );
     }
 
     #[test]

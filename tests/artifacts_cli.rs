@@ -7,6 +7,10 @@ use std::process::{Command, Output};
 
 use releaseant::artifacts_cmd::check_mixed_flags;
 
+#[path = "support/fake_gh.rs"]
+mod fake_gh_support;
+use fake_gh_support::fake_gh;
+
 const HASH: &str = "0000000000000000000000000000000000000000000000000000000000000000";
 
 fn git(dir: &Path, args: &[&str]) -> String {
@@ -228,4 +232,64 @@ fn the_mixed_flag_rule_names_what_is_missing_and_passes_a_whole_tagged_release()
     );
     // The control: a tagged, whole release passes.
     assert!(check_mixed_flags(true, false).is_ok());
+}
+
+// ---- `--artifacts-only --execute` against a fake `gh` (no network, no real forge) ----
+
+#[test]
+fn an_executed_artifacts_only_release_uploads_reads_back_and_reports_each_file() {
+    use sha2::{Digest, Sha256};
+    use std::fmt::Write as _;
+
+    let body = b"fixture installer bytes";
+    let mut hex = String::new();
+    for b in Sha256::digest(body) {
+        write!(hex, "{b:02x}").unwrap();
+    }
+    let toml = format!(
+        "[[artifact]]\nname = \"x.msi\"\nkind = \"file\"\npath = \"x.msi\"\nsha256 = \"{hex}\"\ntarget = \"github-release\"\n"
+    );
+    let (dir, sha) = fixture("exec_fake_gh", Some("https://github.com/o/n"), Some(&toml));
+    let repo = dir.path().join("repo");
+    let art = dir.path().join("artifacts");
+    fs::create_dir_all(&art).unwrap();
+    fs::write(art.join("x.msi"), body).unwrap();
+    let fake = dir.path().join("fakegh");
+    fs::create_dir_all(&fake).unwrap();
+    let gh = fake_gh(&fake);
+    let home = tempfile::tempdir().unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_releaseant"))
+        .env("GH", &gh)
+        .env("FAKE_GH_DIR", &fake)
+        .env("CARGO_HOME", home.path())
+        .env_remove("CARGO_REGISTRY_TOKEN")
+        .env_remove("CARGO_REGISTRIES_CRATES_IO_TOKEN")
+        .args(["publish", "--repo"])
+        .arg(&repo)
+        .args([
+            "--sha",
+            &sha,
+            "--allow-not-tip",
+            "--artifacts-only",
+            "--artifacts-dir",
+        ])
+        .arg(&art)
+        .arg("--execute")
+        .output()
+        .unwrap();
+    let t = text(&o);
+    assert_eq!(o.status.code(), Some(0), "{t}");
+    assert!(
+        t.contains("x.msi: Visible"),
+        "the per-file report line: {t}"
+    );
+    let state = fs::read_to_string(fake.join("state.json")).unwrap();
+    assert!(
+        state.contains("\"name\": \"x.msi\"") || state.contains("\"name\":\"x.msi\""),
+        "the fake forge received the upload: {state}"
+    );
+    assert!(
+        state.contains("\"draft\": true") || state.contains("\"draft\":true"),
+        "an artifacts-only release leaves the release a draft: {state}"
+    );
 }
