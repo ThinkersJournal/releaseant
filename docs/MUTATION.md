@@ -186,10 +186,14 @@ Runs: 2026-12-20 on 85d2b80e (`verify.rs`, `artifacts_cmd.rs`, `cli.rs` on `main
 ### The remaining MISSED mutants
 
 - `NoCrates::versions -> Ok(vec![])`: an artifacts-only release never asks the crate registry (`lookup` and `upload` of the same type are unviable or caught); reasoned, not proven, to be equivalent.
-- `Mixed::after_crates -> Ok(())`: the test of `Mixed` has a file artifact only, and promotion acts on images; it needs a fake `crane` pushing a layout.
+- `Mixed::after_crates -> Ok(())`: the test of `Mixed` had a file artifact only, and promotion acts on images. `tests/mixed_fake_crane.rs` now declares an image and points `$CRANE` at a fake that says the digest is not in the repository, so `after_crates` must fail. `cargo mutants --file src/artifacts_cmd.rs --re after_crates` on that tree: 2 mutants tested, 2 caught (`after_crates` returning `Ok(())`, and the `mode` field deleted from the `Options` expression in `artifacts_only`); the unmutated baseline passed.
 - `real_main` `reuse_verified_hours > 0` replaced by `>= 0`: a window of zero hours carries nothing over either way; reasoned, not proven, to be equivalent.
 - `refused_rust_version` and `refused_names` returning `Ok(None)` in their wrappers: covered by `plan_checks_refuse_with_the_documented_exit_codes` (added after this run; the rerun is listed below when it has finished).
 
 ## src/crates_io.rs (the loopback index override)
 
 Not yet run on the tree of this change: the first attempt failed its baseline (`cargo::tests::a_real_cargo_run_yields_its_status_lines_with_offsets`, "The directory name is invalid" in the mutants copy), which is not a result. The unit tests `only_a_loopback_host_and_port_overrides_the_index` and `the_index_is_the_public_one_unless_a_loopback_override_is_given` were instead shown to fail by hand against a `starts_with`-only check (8 wrongly accepted values listed).
+
+## Not yet run
+
+The reruns of `src/crates_io.rs` (the loopback index override functions) and of the `src/cli.rs` `refused_rust_version`, `refused_names` and reuse-window mutants are queued; no counts exist for them yet. An earlier attempt of each failed its unmutated baseline (test binaries in a shared build directory pointed at a deleted copy of the tree), which is not a result.
