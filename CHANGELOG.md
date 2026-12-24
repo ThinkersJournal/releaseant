@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.17 — Tests and dependencies
+
+Test: `tests/mixed_fake_crane.rs` drives `Mixed::after_crates` with a declared image and a fake `crane` (`$CRANE`) that reports the digest absent; promotion must fail. `docs/MUTATION.md` records the cargo-mutants result for that function. Dependencies (Cargo.lock only, all transitive): block-buffer 0.12.3, cc 1.15.0, libc 0.2.192, openssl 0.10.83, openssl-sys 0.9.119, rustix 1.1.7.
+
 ## 0.1.16 — Tests and a test seam
 
 New: `$RELEASEANT_INDEX_URL` points the crates index lookups at `http://127.0.0.1:<port>` or `http://localhost:<port>` (any other value is ignored; a run under it prints one `note:` line on stderr); `docs/REFERENCE.md` lists it with `$CARGO`, `$GH` and `$CRANE`. Tests: a whole `publish` through the real binary with a fake `cargo`, a loopback index, a bare `origin` and a fake `gh` (`tests/publish_e2e.rs`, `tests/support/`), the artifact steps of a mixed release against a fake `gh` (`tests/mixed_fake_gh.rs`), an executed `--artifacts-only` release (`tests/artifacts_cli.rs`), and unit tests of the name, Rust-version and read-back checks in `src/cli.rs`. `docs/MUTATION.md` records the mutation runs of `verify.rs`, `cli.rs` and `artifacts_cmd.rs` by mutant name. `docs/A5-REHEARSAL-2-PREP.md`: the commands and expected outputs for the next Docker Hub rehearsal.
