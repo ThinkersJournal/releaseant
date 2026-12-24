@@ -192,8 +192,29 @@ Runs: 2026-12-20 on 85d2b80e (`verify.rs`, `artifacts_cmd.rs`, `cli.rs` on `main
 
 ## src/crates_io.rs (the loopback index override)
 
-Not yet run on the tree of this change: the first attempt failed its baseline (`cargo::tests::a_real_cargo_run_yields_its_status_lines_with_offsets`, "The directory name is invalid" in the mutants copy), which is not a result. The unit tests `only_a_loopback_host_and_port_overrides_the_index` and `the_index_is_the_public_one_unless_a_loopback_override_is_given` were instead shown to fail by hand against a `starts_with`-only check (8 wrongly accepted values listed).
+`cargo mutants --file src/crates_io.rs --re 'loopback_index_override|index_url'` on 5175d38 (2026-12-24), unmutated baseline passed: 15 mutants, 14 caught, 0 missed, 1 unviable. The same functions were also shown by hand: a `starts_with`-only check fails `only_a_loopback_host_and_port_overrides_the_index`, which lists 8 wrongly accepted values.
+
+### CAUGHT (14)
+
+- `src/crates_io.rs:29:5: replace loopback_index_override -> Option<&str> with None`
+- `src/crates_io.rs:29:5: replace loopback_index_override -> Option<&str> with Some("")`
+- `src/crates_io.rs:29:5: replace loopback_index_override -> Option<&str> with Some("xyzzy")`
+- `src/crates_io.rs:32:40: replace || with && in loopback_index_override`
+- `src/crates_io.rs:32:25: replace == with != in loopback_index_override`
+- `src/crates_io.rs:32:48: replace == with != in loopback_index_override`
+- `src/crates_io.rs:33:35: replace && with || in loopback_index_override`
+- `src/crates_io.rs:33:15: replace && with || in loopback_index_override`
+- `src/crates_io.rs:33:18: delete ! in loopback_index_override`
+- `src/crates_io.rs:41:5: replace index_url_for -> (String, bool) with (String::new(), true)`
+- `src/crates_io.rs:41:5: replace index_url_for -> (String, bool) with ("xyzzy".into(), true)`
+- `src/crates_io.rs:41:5: replace index_url_for -> (String, bool) with ("xyzzy".into(), false)`
+- `src/crates_io.rs:51:5: replace index_url -> String with String::new()`
+- `src/crates_io.rs:51:5: replace index_url -> String with "xyzzy".into()`
+
+### UNVIABLE (1)
+
+- `src/crates_io.rs:41:5: replace index_url_for -> (String, bool) with (String::new(), false)`
 
 ## Not yet run
 
-The reruns of `src/crates_io.rs` (the loopback index override functions) and of the `src/cli.rs` `refused_rust_version`, `refused_names` and reuse-window mutants are queued; no counts exist for them yet. An earlier attempt of each failed its unmutated baseline (test binaries in a shared build directory pointed at a deleted copy of the tree), which is not a result.
+The rerun of the `src/cli.rs` `refused_rust_version`, `refused_names` and reuse-window mutants is queued; no counts exist for it yet. An earlier attempt failed its unmutated baseline (test binaries in a shared build directory pointed at a deleted copy of the tree), which is not a result.
