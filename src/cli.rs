@@ -1287,6 +1287,43 @@ impl Registry for IndexRegistry {
 mod tests {
     use super::*;
 
+    // The README states two defaults as numbers; a changed default must fail here.
+    #[test]
+    fn the_documented_flag_defaults_are_the_defaults() {
+        let cli = Cli::try_parse_from([
+            "releaseant",
+            "publish",
+            "--sha",
+            "0123456789abcdef0123456789abcdef01234567",
+            "--require-green",
+        ])
+        .unwrap();
+        match cli.command {
+            Command::Publish {
+                reuse_verified_hours,
+                retry_pause,
+                ci_wait,
+                ..
+            } => {
+                assert_eq!(ci_wait, 2700, "README: --ci-wait default 2700 seconds");
+                assert_eq!(
+                    crate::run::Options::default().max_wait.as_secs(),
+                    3600,
+                    "README: --max-wait default 3600 seconds"
+                );
+                assert_eq!(
+                    reuse_verified_hours, 12,
+                    "README: carried over within 12 hours"
+                );
+                assert_eq!(
+                    retry_pause, 120,
+                    "README: --retry-pause default 120 seconds"
+                );
+            }
+            _ => panic!("publish parsed as another command"),
+        }
+    }
+
     // In one process (a test binary, a wrapper calling `run` from several threads) every run on the
     // same commit must get its own scratch directory, whatever the clock says.
     #[test]
