@@ -1295,14 +1295,22 @@ mod tests {
             "publish",
             "--sha",
             "0123456789abcdef0123456789abcdef01234567",
+            "--require-green",
         ])
         .unwrap();
         match cli.command {
             Command::Publish {
                 reuse_verified_hours,
                 retry_pause,
+                ci_wait,
                 ..
             } => {
+                assert_eq!(ci_wait, 2700, "README: --ci-wait default 2700 seconds");
+                assert_eq!(
+                    crate::run::Options::default().max_wait.as_secs(),
+                    3600,
+                    "README: --max-wait default 3600 seconds"
+                );
                 assert_eq!(reuse_verified_hours, 12, "README: carried over within 12 hours");
                 assert_eq!(retry_pause, 120, "README: --retry-pause default 120 seconds");
             }
