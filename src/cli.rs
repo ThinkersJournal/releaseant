@@ -1311,8 +1311,14 @@ mod tests {
                     3600,
                     "README: --max-wait default 3600 seconds"
                 );
-                assert_eq!(reuse_verified_hours, 12, "README: carried over within 12 hours");
-                assert_eq!(retry_pause, 120, "README: --retry-pause default 120 seconds");
+                assert_eq!(
+                    reuse_verified_hours, 12,
+                    "README: carried over within 12 hours"
+                );
+                assert_eq!(
+                    retry_pause, 120,
+                    "README: --retry-pause default 120 seconds"
+                );
             }
             _ => panic!("publish parsed as another command"),
         }
