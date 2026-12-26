@@ -8,7 +8,7 @@ commands matching, friction listed and fixed or left) are recorded one by one in
 
 ## Hello
 
-You have a git repository of crates and want them published in dependency order. After installing (see [Install](#install), further down), from inside the repository: three commands, the last one a dry run that uploads nothing. They run on a small two-crate workspace, described under "The workspace those commands ran on" below the example (`sh examples/make-demo.sh` builds it in one step). `publish` also writes a ledger, the plain file that records each action; it is explained after that workspace.
+You have a git repository of crates and want them published in dependency order. After installing (see [Install](#install), further down), from inside the repository: three commands (the first only reads the commit's SHA), the last one a dry run that uploads nothing. They run on a small two-crate workspace, described under "The workspace those commands ran on" below the example (`sh examples/make-demo.sh` builds it in one step). `publish` also writes a ledger, the plain file that records each action; it is explained after that workspace.
 
 ReleaseAnt works from a commit, never from your working tree, so it needs the commit's full SHA. Run it from
 inside the repository (or add `--repo PATH`):
@@ -108,7 +108,7 @@ is nothing to delete. The lock is on this machine's file: it does not stop a run
 another machine.
 
 `plan --exact` also packages the commit and takes the dependency order from the packaged manifests; if that differs
-from the usual rule it says where and exits 1.
+from the order `plan` gives (dependencies first, read from the commit's own manifests) it says where and exits 1.
 
 ## Before it uploads anything: the metadata check
 
