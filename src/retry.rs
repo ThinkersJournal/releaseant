@@ -272,6 +272,21 @@ mod tests {
     }
 
     #[test]
+    fn a_checksum_difference_stops_the_loop_at_once() {
+        let mut reg = FakeRegistry::new().with_published("a", "1.0.0");
+        let (f, calls, sleeps) = go(
+            5,
+            &mut reg,
+            vec![Ok(summary(Outcome::ChecksumMismatch {
+                uploaded: "u".into(),
+                index: "i".into(),
+            }))],
+        );
+        assert!(matches!(f.ended, Ended::Stuck(_)), "{:?}", f.ended);
+        assert_eq!((calls, sleeps.len()), (1, 0));
+    }
+
+    #[test]
     fn one_attempt_is_one_run_and_no_sleep() {
         let mut reg = FakeRegistry::new();
         let (f, calls, sleeps) = go(0, &mut reg, vec![Err(PipelineError::OnlyWithExclusions)]);

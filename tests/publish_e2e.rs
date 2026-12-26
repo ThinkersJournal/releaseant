@@ -347,6 +347,23 @@ fn a_mixed_dry_run_needs_no_tag_flag_and_touches_no_forge() {
 }
 
 #[test]
+fn crates_only_publishes_the_crates_and_stages_no_artifact_and_touches_no_forge() {
+    let w = world(&[("zze2e-one", None, &[])], Some(&artifact_toml()));
+    let o = mixed(&w, &["--execute", "--crates-only"]);
+    let t = text(&o);
+    assert_eq!(o.status.code(), Some(0), "{t}");
+    let calls = publishes(&w);
+    assert_eq!(calls.len(), 1, "the crate went up once: {calls:?}");
+    assert!(calls[0].contains("-p zze2e-one@0.1.0"), "{calls:?}");
+    assert_eq!(
+        forge_state(&w),
+        "",
+        "--crates-only stages no artifact and asks the forge for nothing: {t}"
+    );
+    assert_eq!(tags_on_origin(&w), "", "no project tag without --tag: {t}");
+}
+
+#[test]
 fn a_mixed_release_publishes_the_draft_only_after_the_crates_and_the_tag() {
     let w = world(&[("zze2e-one", None, &[])], Some(&artifact_toml()));
     let o = mixed(&w, &["--execute", "--tag"]);
