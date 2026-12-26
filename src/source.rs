@@ -247,6 +247,28 @@ mod tests {
         assert!(!out.path().join(".git").exists());
     }
 
+    // The archive is the commit that was named, not whatever HEAD is now.
+    #[test]
+    fn archive_is_the_named_commit_even_when_head_has_moved_on() {
+        let repo = tempfile::tempdir().unwrap();
+        let r = repo.path();
+        git(r, &["init", "-q"]);
+        fs::write(r.join("f.txt"), "first\n").unwrap();
+        git(r, &["add", "-A"]);
+        git(r, &["commit", "-q", "-m", "one"]);
+        let first = git(r, &["rev-parse", "HEAD"]);
+        fs::write(r.join("f.txt"), "second\n").unwrap();
+        git(r, &["commit", "-q", "-a", "-m", "two"]);
+        assert_ne!(git(r, &["rev-parse", "HEAD"]), first, "control: HEAD moved");
+
+        let out = tempfile::tempdir().unwrap();
+        archive(r, &first, out.path()).unwrap();
+        assert_eq!(
+            fs::read_to_string(out.path().join("f.txt")).unwrap(),
+            "first\n"
+        );
+    }
+
     // A stranger types `--sha HEAD` or `--sha main` first. The error must say what to do next.
     #[test]
     fn a_branch_name_is_refused_with_the_command_that_gets_the_sha() {
