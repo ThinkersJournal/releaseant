@@ -839,9 +839,7 @@ fn real_main(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
                         require_metadata: require_metadata.clone(),
                         on_warnings: Some(&|w| print_warnings(w)),
                         on_progress: Some(stderr_progress()),
-                        reuse_verified: (reuse_verified_hours > 0).then(|| {
-                            Duration::from_secs(reuse_verified_hours.saturating_mul(3600))
-                        }),
+                        reuse_verified: reuse_window(reuse_verified_hours),
                         check_rust_version,
                         name_check: check_names.then(|| NameCheck {
                             ours: owner.iter().cloned().collect(),
@@ -1246,6 +1244,11 @@ fn unless_dry(execute: bool, text: &'static str) -> &'static str {
     if execute { text } else { "" }
 }
 
+/// `--reuse-verified-hours`: how long a verification may be carried over; 0 turns carrying over off.
+fn reuse_window(hours: u64) -> Option<Duration> {
+    (hours > 0).then(|| Duration::from_secs(hours.saturating_mul(3600)))
+}
+
 /// The ledger notes the tag; a failure to write it is reported, the tag itself stands.
 fn record_tag(t: &TagAfter<'_>, krate: Option<&str>, version: &semver::Version, tag: &str) {
     let event = Event {
@@ -1286,6 +1289,16 @@ impl Registry for IndexRegistry {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // 0 hours means no window at all (a window of zero seconds would still carry a verification
+    // stamped in the very second of the run); any other number is that many hours.
+    #[test]
+    fn zero_reuse_hours_is_no_window_and_other_values_are_hours() {
+        assert_eq!(reuse_window(0), None);
+        assert_eq!(reuse_window(1), Some(Duration::from_secs(3600)));
+        assert_eq!(reuse_window(12), Some(Duration::from_secs(12 * 3600)));
+        assert_eq!(reuse_window(u64::MAX), Some(Duration::from_secs(u64::MAX)));
+    }
 
     // The README states two defaults as numbers; a changed default must fail here.
     #[test]
