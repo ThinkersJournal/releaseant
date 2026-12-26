@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.19 — Tests
+
+`--crates-only` is pinned by a test that says so: a real run on a commit with a declared artifact publishes the crate once, stages no artifact, leaves the forge untouched and makes no tag. Before, only an unrelated held-ledger test failed when `--crates-only` stopped skipping the artifacts.
+
 ## 0.1.18 — Tests
 
 A test pins the two flag defaults the README states as numbers: `--reuse-verified-hours` 12 and `--retry-pause` 120. Changing either to 24 or 60 left every test green before; now it fails by name.
