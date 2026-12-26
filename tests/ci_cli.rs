@@ -233,3 +233,31 @@ fn the_ci_options_need_the_guard_and_retries_need_execute() {
         .unwrap();
     assert_eq!(out.status.code(), Some(2));
 }
+
+// README: the checks that count are, by default, the ones branch protection of `main` requires, and
+// `--protection-branch` names another branch to read it from.
+#[test]
+fn protection_branch_names_the_branch_whose_protection_is_read_and_main_is_the_default() {
+    let tmp = tempfile::tempdir().unwrap();
+    let work = tmp.path().join("work");
+    fs::create_dir_all(&work).unwrap();
+    let gh = fake_gh(tmp.path(), CHECKS);
+
+    let (_, t) = publish(&work, &gh, &["--execute", "--ci-wait", "0"]);
+    assert!(t.contains("branch protection of main"), "{t}");
+    assert!(!t.contains("branch protection of release"), "{t}");
+
+    let (_, t) = publish(
+        &work,
+        &gh,
+        &[
+            "--execute",
+            "--ci-wait",
+            "0",
+            "--protection-branch",
+            "release",
+        ],
+    );
+    assert!(t.contains("branch protection of release"), "{t}");
+    assert!(!t.contains("branch protection of main"), "{t}");
+}
