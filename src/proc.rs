@@ -290,4 +290,20 @@ mod tests {
         let bad = run("no-such-subcommand-zz");
         assert!(!bad.status.success() && !bad.stderr.is_empty());
     }
+
+    // The README's table of time limits is the defaults: a changed number must fail here, and so
+    // must a tool whose variable is not the one the README names.
+    #[test]
+    fn the_documented_time_limits_and_their_variables_are_the_defaults() {
+        let rows = [
+            (Tool::Git, 600, "RELEASEANT_GIT_TIMEOUT_SECS"),
+            (Tool::Gh, 1800, "RELEASEANT_GH_TIMEOUT_SECS"),
+            (Tool::Crane, 3600, "RELEASEANT_CRANE_TIMEOUT_SECS"),
+            (Tool::Cargo, 7200, "RELEASEANT_CARGO_TIMEOUT_SECS"),
+        ];
+        for (tool, secs, variable) in rows {
+            assert_eq!(tool.default_secs(), secs, "{}", tool.name());
+            assert_eq!(tool.variable(), variable, "{}", tool.name());
+        }
+    }
 }

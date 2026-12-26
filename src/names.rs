@@ -438,4 +438,32 @@ mod tests {
         assert!(describe("x", &NameState::Free).contains("free"));
         assert!(describe("x", &NameState::Unknown("why".into())).contains("UNKNOWN"));
     }
+
+    // README: "waits a second between owner requests, as crates.io asks". Two lookups against a
+    // loopback server that answers anything must take at least about a second in all.
+    #[test]
+    fn two_owner_lookups_are_at_least_a_second_apart() {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = std::thread::spawn(move || {
+            for _ in 0..2 {
+                let (mut s, _) = listener.accept().unwrap();
+                let mut buf = [0_u8; 1024];
+                let _ = s.read(&mut buf);
+                s.write_all(b"HTTP/1.1 500 x\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                    .unwrap();
+            }
+        });
+        let mut owners = CratesIoOwners::new(&base);
+        let started = Instant::now();
+        let _ = owners.owners("one");
+        let _ = owners.owners("two");
+        let took = started.elapsed();
+        server.join().unwrap();
+        assert!(
+            took >= Duration::from_millis(950),
+            "two lookups took {took:?}"
+        );
+    }
 }
