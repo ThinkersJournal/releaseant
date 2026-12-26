@@ -121,7 +121,7 @@ anything: no `repository`, README, `keywords`, `categories` or `rust-version`; n
 root (`[metadata]`, `require = ["readme", "keywords", "rust-version"]`), which is read from the commit being
 published and adds to the flag. Every problem of every crate is listed at once, so a set never dies
 half-published at the crate that lacked one. (A "set" here is all the crates of one plan, the crates one run publishes together.) ReleaseAnt also needs a dependency on a crate of the workspace
-to name a `version` as well as a `path` (the demo's `releaseant-demo-app` does).
+to name a `version` as well as a `path` (the demo's `releaseant-demo-app` does); a dependency without one is an error, because `cargo package` rejects it.
 
 ### A dependency that needs a newer Rust than the crate declares
 
