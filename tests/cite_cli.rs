@@ -129,6 +129,10 @@ fn dry_run_prints_the_diff_and_changes_nothing() {
     let t = text(&o);
     assert!(o.status.success(), "{t}");
     assert!(t.contains("served 0.27.2"), "{t}");
+    assert!(
+        t.contains("8 file(s) would change (dry run), ") && !t.contains("rewritten"),
+        "the summary says nothing was written:\n{t}"
+    );
     for f in CHANGED {
         assert!(
             t.contains(&format!("+++ b/{f}")),
@@ -147,6 +151,11 @@ fn apply_rewrites_every_citation_and_only_those() {
     let d = vulkane_tree();
     let o = cite(d.path(), &["--apply"]);
     assert!(o.status.success(), "{}", text(&o));
+    assert!(
+        text(&o).contains("8 file(s) rewritten, ") && !text(&o).contains("(dry run)"),
+        "the summary says the files were written:\n{}",
+        text(&o)
+    );
     let readme = read(d.path(), "README.md");
     assert_eq!(readme.matches("version = \"0.28\"").count(), 4, "{readme}");
     assert!(
