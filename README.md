@@ -8,7 +8,7 @@ commands matching, friction listed and fixed or left) are recorded one by one in
 
 ## Hello
 
-You have a git repository of crates and want them published in dependency order. After installing (below), from inside the repository: three commands, the last one a dry run that uploads nothing.
+You have a git repository of crates and want them published in dependency order. After installing (see [Install](#install), further down), from inside the repository: three commands (the first only reads the commit's SHA), the last one a dry run that uploads nothing. They run on a small two-crate workspace, described under "The workspace those commands ran on" below the example (`sh examples/make-demo.sh` builds it in one step). `publish` also writes a ledger, the plain file that records each action; it is explained after that workspace.
 
 ReleaseAnt works from a commit, never from your working tree, so it needs the commit's full SHA. Run it from
 inside the repository (or add `--repo PATH`):
@@ -45,10 +45,10 @@ error: not a full 40-hex commit SHA: "main" (get one with `git rev-parse main`)
 
 ### The workspace those commands ran on
 
-In a new, empty directory, make two crates in directories of those names (`mkdir -p releaseant-demo-core/src releaseant-demo-app/src`), each with an empty
+In a new, empty directory, make a root `Cargo.toml` and two crates in directories of those names (`mkdir -p releaseant-demo-core/src releaseant-demo-app/src`), all three manifests as shown below, each crate with an empty
 `src/lib.rs` and a `README.md` (any text), committed in git (`git init`, `git add -A`,
 `git commit -m init`). On a machine with no git identity that last command stops with "Author identity unknown"; run
-`git config user.name "Your Name"` and `git config user.email you@example.com` (inside this repository), then commit again. Or skip this: `sh examples/make-demo.sh` (shipped in the package and the repository) builds exactly this workspace in `./releaseant-demo`, setting a repo-local identity only if you have none. What follows is what it writes:
+`git config user.name "Your Name"` and `git config user.email you@example.com` (inside this repository), then commit again. Or skip this: `sh examples/make-demo.sh` (in the repository and in the package source on crates.io; `cargo install` does not put it on your machine) builds exactly this workspace in `./releaseant-demo`, setting a repo-local identity only if you have none. What follows is what it writes:
 
 ```toml
 # Cargo.toml
@@ -108,7 +108,7 @@ is nothing to delete. The lock is on this machine's file: it does not stop a run
 another machine.
 
 `plan --exact` also packages the commit and takes the dependency order from the packaged manifests; if that differs
-from the usual rule it says where and exits 1.
+from the order `plan` gives (dependencies first, read from the commit's own manifests) it says where and exits 1.
 
 ## Before it uploads anything: the metadata check
 
@@ -120,8 +120,8 @@ anything: no `repository`, README, `keywords`, `categories` or `rust-version`; n
 `--require-metadata readme,keywords,rust-version`, or commit them once in a `releaseant.toml` at the repository
 root (`[metadata]`, `require = ["readme", "keywords", "rust-version"]`), which is read from the commit being
 published and adds to the flag. Every problem of every crate is listed at once, so a set never dies
-half-published at the crate that lacked one. ReleaseAnt also needs a dependency on a crate of the workspace
-to name a `version` as well as a `path` (the demo's `releaseant-demo-app` does).
+half-published at the crate that lacked one. (A "set" here is all the crates of one plan, the crates one run publishes together.) ReleaseAnt also needs a dependency on a crate of the workspace
+to name a `version` as well as a `path` (the demo's `releaseant-demo-app` does); a dependency without one is an error, because `cargo package` rejects it.
 
 ### A dependency that needs a newer Rust than the crate declares
 
@@ -212,7 +212,7 @@ releaseant publish --sha $SHA --execute
 - If crates.io rate-limits you, it waits the time the server asks for (up to `--max-wait` seconds, default 3600)
   and then stops with the run resumable. **Run the same command again to resume**: it skips what this tool already
   uploaded from this commit and continues. A version that is on the index but that the ledger does not show this
-  tool uploading from this commit is reported as `HELD` and the run stops (someone else's publish, or a lost
+  tool uploading from this commit is reported as `HELD` (the registry holds that version and it is not ours to overwrite) and the run stops (someone else's publish, or a lost
   ledger); the stop says whether the registry's `.crate` is byte-identical to your package (a difference does not prove
   different code). `--accept-held` does not exist.
   A crate published by hand (for example with `cargo publish -p`) will hold a later run for that crate and
@@ -227,7 +227,7 @@ releaseant publish --sha $SHA --execute
   recorded (dry run unless `--execute`).
 
 `publish --execute` refuses a commit that is not the tip of origin's default branch (asked of origin itself, so an
-unreachable origin is a refusal too); `--allow-not-tip` overrides it. A dry run is not checked.
+unreachable origin is a refusal too) and exits with status 2; `--allow-not-tip` overrides it. A dry run is not checked.
 
 Two guards for an unattended release, both off by default. `--require-green` waits for the CI runs on the commit to
 finish (`gh run list`; `--github OWNER/NAME` if origin is not a GitHub URL, `--ci-wait` seconds, default 2700) and
@@ -249,7 +249,7 @@ in the last 12 hours (`--reuse-verified-hours N`; 0 verifies everything every ti
 with `carried over, not built again: run <id> at <time>`, and the progress line says how many were carried over.
 The first run at a commit always builds every crate.
 
-One ledger holds one plan per commit: after a run of the whole plan, a run at the same commit that changes the plan (`--exclude`, `--only`) is refused with `the ledger has a run at this commit with a different plan`. After a dry run, use a different ledger (`--ledger FILE`) or remove `.releaseant/` (dry runs only) to start that run.
+One ledger holds one plan per commit: after a run of the whole plan, a run at the same commit that changes the plan (`--exclude`, `--only`) is refused with `the ledger has a run at this commit with a different plan`. After a dry run, use a different ledger (`--ledger FILE`) or remove `.releaseant/` to start that run (only if every run in it was a dry run; after a real run the ledger is the record of what was uploaded, so keep it).
 
 Tag the release in git in the same action: add `--tag` (`releaseant publish --sha $SHA --execute --tag`). Once every
 crate is on the registry it creates an annotated `v<version>` on exactly that commit, pushes only that tag to
