@@ -503,3 +503,41 @@ fn plan_checks_refuse_with_the_documented_exit_codes() {
     assert_eq!(names.status.code(), Some(2), "{t}");
     assert!(t.contains("say whose crates are ours"), "{t}");
 }
+
+/// Run a publish that always fails with `--retries 2 --retry-pause <pause>`; how many times cargo was
+/// asked to publish, and how long the whole command took.
+fn failing_publish_with_pause(pause: &str) -> (usize, std::time::Duration) {
+    let w = one();
+    fs::write(w.fake.join("fail"), "").unwrap();
+    let started = std::time::Instant::now();
+    let o = releaseant(
+        &w,
+        &[
+            "publish",
+            "--execute",
+            "--retries",
+            "2",
+            "--retry-pause",
+            pause,
+        ],
+    );
+    let took = started.elapsed();
+    assert_ne!(o.status.code(), Some(0), "{}", text(&o));
+    (publishes(&w).len(), took)
+}
+
+// README: `--retries N` runs again after a run that did not confirm; `--retry-pause` is the wait between
+// runs in seconds. Through the real command: a publish that always fails is run 1 + N times, and the
+// pause adds its length once between each pair of runs. A run takes a while by itself, so the pause
+// is read as the difference between a pause of 0 and a pause of 5 s (two gaps: 10 s, asked for 6).
+#[test]
+fn retries_run_the_publish_again_and_wait_the_given_pause_between_runs() {
+    let (runs_without, quick) = failing_publish_with_pause("0");
+    let (runs_with, slow) = failing_publish_with_pause("5");
+    assert_eq!(runs_without, 3, "1 run and 2 retries");
+    assert_eq!(runs_with, 3, "1 run and 2 retries");
+    assert!(
+        slow >= quick + std::time::Duration::from_secs(6),
+        "a pause of 5 s twice: {quick:?} without, {slow:?} with"
+    );
+}
