@@ -279,6 +279,22 @@ fn a_partial_run_tags_each_selected_crate_by_its_own_name() {
 }
 
 #[test]
+fn only_publishes_the_named_crate_and_leaves_the_rest_of_the_plan_alone() {
+    let w = world(&[("zze2e-a", None, &[]), ("zze2e-b", None, &[])], None);
+    let o = releaseant(&w, &["publish", "--execute", "--only", "zze2e-a"]);
+    let t = text(&o);
+    assert_eq!(o.status.code(), Some(0), "{t}");
+    let calls = publishes(&w);
+    assert_eq!(calls.len(), 1, "{calls:?}");
+    assert!(calls[0].contains("-p zze2e-a@0.1.0"), "{calls:?}");
+    assert!(
+        ledger(&w).contains("not selected by --only"),
+        "the left-out crate is recorded: {}",
+        ledger(&w)
+    )
+}
+
+#[test]
 fn a_rust_version_conflict_exits_4() {
     let w = world(
         &[
@@ -509,6 +525,39 @@ fn plan_checks_refuse_with_the_documented_exit_codes() {
 // says it waits the given number of seconds before the next one. (The loop sleeps exactly that long: the
 // unit test in `retry.rs` pins the sleep against the policy; this one pins the flags into the policy.
 // Elapsed time is not asserted, because a loaded machine makes it vary by more than a short pause.)
+#[test]
+fn max_wait_is_the_most_seconds_a_rate_limit_may_make_the_run_wait() {
+    let w = one();
+    fs::write(w.fake.join("rate-limit-once"), "").unwrap();
+    let o = releaseant(&w, &["publish", "--execute", "--max-wait", "0"]);
+    let t = text(&o);
+    assert_ne!(o.status.code(), Some(0), "{t}");
+    assert!(t.contains("max-wait"), "the run says why it stopped: {t}");
+    assert_eq!(publishes(&w).len(), 1, "no second upload was tried: {t}");
+}
+
+#[test]
+fn a_crate_left_out_of_verification_is_recorded_with_its_reason() {
+    let w = one();
+    let o = releaseant(
+        &w,
+        &[
+            "publish",
+            "--no-verify-crate",
+            "zze2e-one",
+            "--reason",
+            "needs CUDA",
+        ],
+    );
+    let t = text(&o);
+    assert_eq!(o.status.code(), Some(0), "{t}");
+    assert!(
+        ledger(&w).contains("verification skipped: needs CUDA"),
+        "{}",
+        ledger(&w)
+    );
+}
+
 #[test]
 fn retries_run_the_publish_again_and_wait_the_given_pause_between_runs() {
     let w = one();

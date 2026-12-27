@@ -6,14 +6,23 @@ use std::path::Path;
 /// A stand-in for `cargo` that does everything for real except `publish`: that logs its arguments
 /// in `$FAKE_DIR/calls.txt`, then (unless `$FAKE_DIR/fail` exists) packages the crate with the real
 /// cargo (`$REAL_CARGO`), records the package's SHA-256 in `$FAKE_DIR/<crate>.ck` for [`IndexStub`]
-/// and prints the line cargo prints on success. A `fail` file makes it print an error and exit 101.
+/// and prints the line cargo prints on success. A `fail` file makes it print an error and exit 101; a `rate-limit-once` file makes the next publish
+/// print crates.io's 429 (retry after six seconds) and is removed by it.
 pub const FAKE_CARGO_PY: &str = r#"
-import hashlib, os, subprocess, sys
+import hashlib, os, subprocess, sys, time
 real = os.environ["REAL_CARGO"]
 d = os.environ["FAKE_DIR"]
 a = sys.argv[1:]
 if a[:1] == ["publish"]:
     open(os.path.join(d, "calls.txt"), "a").write(" ".join(a) + "\n")
+    if os.path.exists(os.path.join(d, "rate-limit-once")):
+        os.remove(os.path.join(d, "rate-limit-once"))
+        when = time.strftime("%a, %d %b %Y %H:%M:%S", time.gmtime(time.time() + 6))
+        print("error: failed to publish to registry at https://crates.io")
+        print("")
+        print("Caused by:")
+        print("  the remote server responded with an error (status 429 Too Many Requests): You have published too many new crates. Please try again after " + when + " GMT and see https://crates.io/docs/rate-limits for more details.")
+        sys.exit(101)
     if os.path.exists(os.path.join(d, "fail")):
         print("error: the fake cargo was told to fail")
         sys.exit(101)
