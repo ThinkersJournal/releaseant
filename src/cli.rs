@@ -873,10 +873,7 @@ fn real_main(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
             } else {
                 let mut idx = IndexRegistry(Index::new(&index_url()));
                 let done = until_visible(
-                    RetryPolicy {
-                        attempts: retries.saturating_add(1),
-                        pause: Duration::from_secs(retry_pause),
-                    },
+                    retry_policy(retries, retry_pause),
                     &mut SystemClock,
                     &mut idx,
                     &mut attempt,
@@ -1249,6 +1246,15 @@ fn reuse_window(hours: u64) -> Option<Duration> {
     (hours > 0).then(|| Duration::from_secs(hours.saturating_mul(3600)))
 }
 
+/// `--retries N` runs again after a run that did not confirm, up to N more times, waiting
+/// `--retry-pause` seconds between runs.
+fn retry_policy(retries: u32, pause_secs: u64) -> RetryPolicy {
+    RetryPolicy {
+        attempts: retries.saturating_add(1),
+        pause: Duration::from_secs(pause_secs),
+    }
+}
+
 /// The ledger notes the tag; a failure to write it is reported, the tag itself stands.
 fn record_tag(t: &TagAfter<'_>, krate: Option<&str>, version: &semver::Version, tag: &str) {
     let event = Event {
@@ -1298,6 +1304,16 @@ mod tests {
         assert_eq!(reuse_window(1), Some(Duration::from_secs(3600)));
         assert_eq!(reuse_window(12), Some(Duration::from_secs(12 * 3600)));
         assert_eq!(reuse_window(u64::MAX), Some(Duration::from_secs(u64::MAX)));
+    }
+
+    // `--retries N` is N more runs after the first; `--retry-pause` is the wait between runs, in seconds.
+    #[test]
+    fn retries_are_extra_runs_and_the_pause_is_the_given_seconds() {
+        let p = retry_policy(2, 7);
+        assert_eq!(p.attempts, 3);
+        assert_eq!(p.pause, Duration::from_secs(7));
+        assert_eq!(retry_policy(1, 120).pause, Duration::from_secs(120));
+        assert_eq!(retry_policy(u32::MAX, 0).attempts, u32::MAX);
     }
 
     // The README states two defaults as numbers; a changed default must fail here.
