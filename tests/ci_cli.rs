@@ -261,3 +261,23 @@ fn protection_branch_names_the_branch_whose_protection_is_read_and_main_is_the_d
     assert!(t.contains("branch protection of release"), "{t}");
     assert!(!t.contains("branch protection of main"), "{t}");
 }
+
+// README: `--ci-wait` is the number of seconds to wait for the runs (default 2700). The command says how
+// long it will wait, so the value the flag was given is what is read back here.
+#[test]
+fn ci_wait_is_the_number_of_seconds_the_command_says_it_will_wait() {
+    let tmp = tempfile::tempdir().unwrap();
+    let work = tmp.path().join("work");
+    fs::create_dir_all(&work).unwrap();
+    let green = fake_gh(
+        tmp.path(),
+        r#"[{"status":"completed","conclusion":"success"}]"#,
+    );
+    let (_, t) = publish(&work, &green, &["--execute", "--ci-wait", "90"]);
+    assert!(t.contains("(up to 90 s)"), "{t}");
+
+    let none = fake_gh(tmp.path(), "[]");
+    let (code, t) = publish(&work, &none, &["--ci-wait", "0"]);
+    assert!(t.contains("(up to 0 s)"), "{t}");
+    assert_eq!(code, Some(4), "{t}");
+}

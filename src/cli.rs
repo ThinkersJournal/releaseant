@@ -440,7 +440,7 @@ fn require_green(
         )
     })?;
     let short = &source.sha[..8.min(source.sha.len())];
-    eprintln!("waiting for CI on {slug} {short}");
+    eprintln!("waiting for CI on {slug} {short} (up to {wait} s)");
     let (names, rule) = choose_checks(&mut GhProbe, &slug, protection_branch, require_checks);
     eprintln!("{rule}");
     let (wait, poll) = (Duration::from_secs(wait), Duration::from_secs(30));
