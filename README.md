@@ -19,7 +19,7 @@ $ SHA=$(git rev-parse HEAD)
 $ releaseant plan --sha $SHA
 releaseant-demo-core 0.1.0
 releaseant-demo-app 0.1.0
-$ releaseant publish --sha $SHA        # a dry run: nothing is uploaded
+$ releaseant publish --sha $SHA        # a dry run: packages and verifies each crate, uploads nothing
 [00:00] packaging 2 crates
 [00:01] verifying releaseant-demo-core (1 of 2)
 [00:01] verified releaseant-demo-core 0.1.0

@@ -1,5 +1,5 @@
 name = "ReleaseAnt"
-sentence = "Ordered, verified, resumable publishing of Rust crates and workspaces to crates.io, with read-back."
+sentence = "Publish a Rust workspace to crates.io in dependency order: it checks each crate is visible on the index before the next, keeps a ledger, and resumes after a stop (cargo publish does one crate)."
 status = "ready"
 install_url = "https://crates.io/crates/releaseant"
 install_snippet = "cargo install releaseant"
