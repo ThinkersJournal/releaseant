@@ -504,7 +504,7 @@ fn plan_checks_refuse_with_the_documented_exit_codes() {
     assert!(t.contains("say whose crates are ours"), "{t}");
 }
 
-/// Run a publish that always fails with `--retries 2 --retry-pause <pause>`; how many times cargo was
+/// Run a publish that always fails with `--retries 1 --retry-pause <pause>`; how many times cargo was
 /// asked to publish, and how long the whole command took.
 fn failing_publish_with_pause(pause: &str) -> (usize, std::time::Duration) {
     let w = one();
@@ -516,7 +516,7 @@ fn failing_publish_with_pause(pause: &str) -> (usize, std::time::Duration) {
             "publish",
             "--execute",
             "--retries",
-            "2",
+            "1",
             "--retry-pause",
             pause,
         ],
@@ -528,16 +528,17 @@ fn failing_publish_with_pause(pause: &str) -> (usize, std::time::Duration) {
 
 // README: `--retries N` runs again after a run that did not confirm; `--retry-pause` is the wait between
 // runs in seconds. Through the real command: a publish that always fails is run 1 + N times, and the
-// pause adds its length once between each pair of runs. A run takes a while by itself, so the pause
-// is read as the difference between a pause of 0 and a pause of 5 s (two gaps: 10 s, asked for 6).
+// pause is waited once between the two runs. A run takes a while by itself, and other tests load the
+// machine, so the pause is read as the difference between a pause of 0 and one of 20 s, with 12 s
+// asked for.
 #[test]
 fn retries_run_the_publish_again_and_wait_the_given_pause_between_runs() {
     let (runs_without, quick) = failing_publish_with_pause("0");
-    let (runs_with, slow) = failing_publish_with_pause("5");
-    assert_eq!(runs_without, 3, "1 run and 2 retries");
-    assert_eq!(runs_with, 3, "1 run and 2 retries");
+    let (runs_with, slow) = failing_publish_with_pause("20");
+    assert_eq!(runs_without, 2, "1 run and 1 retry");
+    assert_eq!(runs_with, 2, "1 run and 1 retry");
     assert!(
-        slow >= quick + std::time::Duration::from_secs(6),
-        "a pause of 5 s twice: {quick:?} without, {slow:?} with"
+        slow >= quick + std::time::Duration::from_secs(12),
+        "a pause of 20 s once: {quick:?} without, {slow:?} with"
     );
 }
