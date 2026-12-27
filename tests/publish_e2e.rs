@@ -391,6 +391,27 @@ fn a_mixed_dry_run_needs_no_tag_flag_and_touches_no_forge() {
 }
 
 #[test]
+fn tag_version_names_the_release_the_artifacts_go_to() {
+    let w = world(&[("zze2e-one", None, &[])], Some(&artifact_toml()));
+    let want = "artifacts go to GitHub release v9.9.9 of";
+    let with_crates = text(&mixed(&w, &["--tag-version", "9.9.9"]));
+    assert!(with_crates.contains(want), "{with_crates}");
+    let art = w.art.to_string_lossy().into_owned();
+    let alone = text(&releaseant(
+        &w,
+        &[
+            "publish",
+            "--artifacts-only",
+            "--artifacts-dir",
+            &art,
+            "--tag-version",
+            "9.9.9",
+        ],
+    ));
+    assert!(alone.contains(want), "{alone}");
+}
+
+#[test]
 fn crates_only_publishes_the_crates_and_stages_no_artifact_and_touches_no_forge() {
     let w = world(&[("zze2e-one", None, &[])], Some(&artifact_toml()));
     let o = mixed(&w, &["--execute", "--crates-only"]);

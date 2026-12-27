@@ -105,6 +105,14 @@ fn tag_dry_run_then_execute_then_again_then_a_commit_not_on_origin() {
         text(&out)
     );
     assert!(origin_has_tag());
+    let message = git(
+        &origin,
+        &["for-each-ref", "refs/tags/v0.1.0", "--format=%(contents)"],
+    );
+    assert!(
+        message.starts_with("demo 0.1.0"),
+        "the tag message names the project and the version: {message:?}"
+    );
 
     // Again: idempotent.
     let out = releaseant(&work, &exec);
