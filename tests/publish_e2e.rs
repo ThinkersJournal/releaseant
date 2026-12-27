@@ -295,6 +295,34 @@ fn only_publishes_the_named_crate_and_leaves_the_rest_of_the_plan_alone() {
 }
 
 #[test]
+fn check_names_needs_to_be_told_whose_crates_are_ours_and_owner_tells_it() {
+    let w = one();
+    let say = "say whose crates are ours";
+    let without = text(&releaseant(&w, &["publish", "--check-names"]));
+    assert!(without.contains(say), "{without}");
+    let with = text(&releaseant(
+        &w,
+        &["publish", "--check-names", "--owner", "zz-e2e-nobody"],
+    ));
+    assert!(
+        !with.contains(say),
+        "--owner names whose crates are ours: {with}"
+    );
+}
+
+#[test]
+fn require_metadata_turns_a_missing_field_from_a_warning_into_a_refusal() {
+    let w = one();
+    let plain = releaseant(&w, &["publish"]);
+    assert_eq!(plain.status.code(), Some(0), "{}", text(&plain));
+    let o = releaseant(&w, &["publish", "--require-metadata", "keywords"]);
+    let t = text(&o);
+    assert_eq!(o.status.code(), Some(2), "{t}");
+    assert!(t.contains("keywords"), "the missing field is named: {t}");
+    assert!(publishes(&w).is_empty(), "nothing was uploaded: {t}");
+}
+
+#[test]
 fn a_rust_version_conflict_exits_4() {
     let w = world(
         &[
