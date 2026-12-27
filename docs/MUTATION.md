@@ -187,8 +187,8 @@ Runs: 2026-12-20 on 85d2b80e (`verify.rs`, `artifacts_cmd.rs`, `cli.rs` on `main
 
 - `NoCrates::versions -> Ok(vec![])`: an artifacts-only release never asks the crate registry (`lookup` and `upload` of the same type are unviable or caught); reasoned, not proven, to be equivalent.
 - `Mixed::after_crates -> Ok(())`: the test of `Mixed` had a file artifact only, and promotion acts on images. `tests/mixed_fake_crane.rs` now declares an image and points `$CRANE` at a fake that says the digest is not in the repository, so `after_crates` must fail. `cargo mutants --file src/artifacts_cmd.rs --re after_crates` on that tree: 2 mutants tested, 2 caught (`after_crates` returning `Ok(())`, and the `mode` field deleted from the `Options` expression in `artifacts_only`); the unmutated baseline passed.
-- `real_main` `reuse_verified_hours > 0` replaced by `>= 0`: a window of zero hours carries nothing over either way; reasoned, not proven, to be equivalent.
-- `refused_rust_version` and `refused_names` returning `Ok(None)` in their wrappers: covered by `plan_checks_refuse_with_the_documented_exit_codes` (added after this run; the rerun is listed below when it has finished).
+- `real_main` `reuse_verified_hours > 0` replaced by `>= 0`: not equivalent after all. A window of `Some(0)` still carries a verification stamped in the same second as the run (`pipeline.rs`, the boundary row). The conversion is now its own function, `reuse_window`, with a test; see "The reruns" below.
+- `refused_rust_version` and `refused_names` returning `Ok(None)` in their wrappers: caught in the rerun below.
 
 ## src/crates_io.rs (the loopback index override)
 
@@ -215,6 +215,10 @@ Runs: 2026-12-20 on 85d2b80e (`verify.rs`, `artifacts_cmd.rs`, `cli.rs` on `main
 
 - `src/crates_io.rs:41:5: replace index_url_for -> (String, bool) with (String::new(), false)`
 
-## Not yet run
+## The reruns
 
-The rerun of the `src/cli.rs` `refused_rust_version`, `refused_names` and reuse-window mutants is queued; no counts exist for it yet. An earlier attempt failed its unmutated baseline (test binaries in a shared build directory pointed at a deleted copy of the tree), which is not a result.
+All on 5175d38 (2026-12-25), each from its own copy of the tree with a fresh build directory.
+
+- `refused_rust_version`, `refused_names` and their `_with` functions: 18 mutants, 14 caught, 0 missed, 4 unviable (the four `Ok(Some(Default::default()))` replacements). Both wrappers' `Ok(None)` mutants are among the caught.
+- The `>` in the reuse-window test of `real_main` (4 mutants): 3 caught (deleting the `mode` field, `>` to `==`, `>` to `<`) and 1 missed (`>` to `>=`), baseline passed. The missed one is the case above; `reuse_window` and `cli::tests::zero_reuse_hours_is_no_window_and_other_values_are_hours` were added for it, and in a copy of that tree `>` to `>=` and `>` to `==` each fail that test by name.
+- An earlier attempt of the `cli.rs` rerun failed its unmutated baseline (`cargo::tests::a_real_cargo_run_yields_its_status_lines_with_offsets`, "The directory name is invalid"). The cause was a build directory kept from an earlier copy of the tree, whose test binaries had the deleted copy's path baked in. With a fresh build directory the same test passes without being skipped. That attempt is not a result.
