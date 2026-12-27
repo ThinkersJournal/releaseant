@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.20 — Docs and tests
+
+The README says where to install from before the first command and where the demo workspace and the ledger are explained, defines "set" and `HELD` where they are used, names the exit status of the not-the-tip refusal (2), says when `.releaseant/` may be removed, and where `examples/make-demo.sh` is. The `--reuse-verified-hours` conversion is its own function with a test: 0 is no window, other values are that many hours.
+
 ## 0.1.19 — Tests
 
 `--crates-only` is pinned by a test that says so: a real run on a commit with a declared artifact publishes the crate once, stages no artifact, leaves the forge untouched and makes no tag. Before, only an unrelated held-ledger test failed when `--crates-only` stopped skipping the artifacts.
