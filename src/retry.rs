@@ -60,7 +60,7 @@ pub fn missing(summary: &Summary, registry: &mut dyn Registry) -> Vec<String> {
 }
 
 /// Call `run` until the registry confirms its plan, up to `policy.attempts` times, sleeping
-/// `policy.pause` between runs. `say` gets one line per attempt.
+/// `policy.pause` between runs. `say` gets one line per attempt, and one more naming the pause before each wait.
 pub fn until_visible(
     policy: RetryPolicy,
     clock: &mut dyn Clock,
@@ -117,6 +117,10 @@ pub fn until_visible(
         }
         say(last.clone());
         if n < attempts {
+            say(format!(
+                "waiting {} s before the next run",
+                policy.pause.as_secs()
+            ));
             clock.sleep(policy.pause);
         }
     }

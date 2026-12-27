@@ -504,41 +504,32 @@ fn plan_checks_refuse_with_the_documented_exit_codes() {
     assert!(t.contains("say whose crates are ours"), "{t}");
 }
 
-/// Run a publish that always fails with `--retries 1 --retry-pause <pause>`; how many times cargo was
-/// asked to publish, and how long the whole command took.
-fn failing_publish_with_pause(pause: &str) -> (usize, std::time::Duration) {
+// README: `--retries N` runs again after a run that did not confirm; `--retry-pause` is the wait between
+// runs in seconds. Through the real command: a publish that always fails is run 1 + N times, and the run
+// says it waits the given number of seconds before the next one. (The loop sleeps exactly that long: the
+// unit test in `retry.rs` pins the sleep against the policy; this one pins the flags into the policy.
+// Elapsed time is not asserted, because a loaded machine makes it vary by more than a short pause.)
+#[test]
+fn retries_run_the_publish_again_and_wait_the_given_pause_between_runs() {
     let w = one();
     fs::write(w.fake.join("fail"), "").unwrap();
-    let started = std::time::Instant::now();
     let o = releaseant(
         &w,
         &[
             "publish",
             "--execute",
             "--retries",
-            "1",
+            "2",
             "--retry-pause",
-            pause,
+            "1",
         ],
     );
-    let took = started.elapsed();
-    assert_ne!(o.status.code(), Some(0), "{}", text(&o));
-    (publishes(&w).len(), took)
-}
-
-// README: `--retries N` runs again after a run that did not confirm; `--retry-pause` is the wait between
-// runs in seconds. Through the real command: a publish that always fails is run 1 + N times, and the
-// pause is waited once between the two runs. A run takes a while by itself, and other tests load the
-// machine, so the pause is read as the difference between a pause of 0 and one of 20 s, with 12 s
-// asked for.
-#[test]
-fn retries_run_the_publish_again_and_wait_the_given_pause_between_runs() {
-    let (runs_without, quick) = failing_publish_with_pause("0");
-    let (runs_with, slow) = failing_publish_with_pause("20");
-    assert_eq!(runs_without, 2, "1 run and 1 retry");
-    assert_eq!(runs_with, 2, "1 run and 1 retry");
-    assert!(
-        slow >= quick + std::time::Duration::from_secs(12),
-        "a pause of 20 s once: {quick:?} without, {slow:?} with"
+    let t = text(&o);
+    assert_ne!(o.status.code(), Some(0), "{t}");
+    assert_eq!(publishes(&w).len(), 3, "1 run and 2 retries: {t}");
+    assert_eq!(
+        t.matches("waiting 1 s before the next run").count(),
+        2,
+        "{t}"
     );
 }
